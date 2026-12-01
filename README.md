@@ -15,7 +15,7 @@ Git and GitHub notes, real-world scenarios, and Kitty: a Chrome extension that t
 
 Kitty is a Chrome extension for github.com. It works on the page you already have open:
 
-- **Repo tours.** Click the cat on any repository and it walks you through the files worth reading first: README, build setup, entry point, core modules, tests and CI.
+- **Repo tours.** Click the cat on any repository and it walks you through the files worth reading first: README, build setup, entry point, core modules, tests and CI. Press **Play tour** in the side panel to have Kitty read it aloud and open each file for you, using a voice on your computer.
 - **Ask Kitty.** A side-panel chat for Git questions. Answers cite the notes and docs they come from. Paste a Git error and it tells you what happened and how to recover.
 - **Explain this.** Select a command, diff or PR text and get a short explanation. Commands are labelled *safe*, *rewrites history* or *can lose work*.
 - **Learn tab.** Short lessons, quizzes, and a practice mode where you can run `reset`, `rebase` or a force push against a simulated repo and watch the commit graph.

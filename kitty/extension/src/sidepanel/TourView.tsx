@@ -9,6 +9,7 @@ import { stepUrl } from '../shared/github-page';
 import { Markdown } from '../shared/Markdown';
 import { TOUR_STATE_KEY, tourBadge, tourPageUrl, withIndex, type TourState } from '../shared/tour';
 import { Icon } from '../shared/Icon';
+import { TourPlayer } from './TourPlayer';
 
 export async function openStep(state: TourState, i: number): Promise<void> {
   const next = withIndex(state, i);
@@ -72,6 +73,8 @@ export function TourPanel({ state, onAsk }: { state: TourState; onAsk: (index: n
   const issue = meta.issue;
   const plan = issue ? contributionPlan({ owner: meta.owner, repo: meta.repo, defaultBranch: meta.defaultBranch ?? 'main', issue, login: state.login }) : null;
   return (
+    <>
+    <TourPlayer state={state} />
     <details class="tour-panel" data-kitty="tour-panel" open={issue ? true : undefined}>
       <summary>
         {meta.pr ? (
@@ -122,5 +125,6 @@ export function TourPanel({ state, onAsk }: { state: TourState; onAsk: (index: n
       <ShareTour state={state} />
       <p class="muted small">Commit {meta.sha.slice(0, 7)} · {meta.provider}{meta.cached ? ' · cached' : ''}</p>
     </details>
+    </>
   );
 }
