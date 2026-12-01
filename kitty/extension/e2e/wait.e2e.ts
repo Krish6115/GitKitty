@@ -1,7 +1,7 @@
 // Waiting screens while the model is queued. Needs a server whose mock model holds back its answer:
 //   LLM_PROVIDER=mock MOCK_DELAY_MS=20000 npm run dev -w server
 // After 5 s the chat shows Kitty's saved answer to the closest common question, after 15 s it explains the wait
-// (and, without an own key, how to skip the shared line), and the real answer replaces both when it arrives.
+// and the real answer replaces both when it arrives.
 import { join } from 'node:path';
 import { launch, log, OUT_DIR } from './launch.js';
 
@@ -18,8 +18,8 @@ export async function waitE2E(): Promise<void> {
   const note = panel.locator('[data-kitty="slow"]');
   await note.waitFor({ timeout: 15_000 });
   const text = await note.innerText();
-  if (!/own BharatCode key/.test(text)) throw new Error(`no own-key tip in the waiting note: ${text}`);
-  log('after ~15 s: queue note with the own-key tip');
+  if (!/busy/.test(text)) throw new Error(`unexpected waiting note: ${text}`);
+  log('after ~15 s: busy note');
   await panel.screenshot({ path: join(OUT_DIR, 'wait.png') });
 
   await panel.locator('.msg.kitty[data-status="done"]').waitFor({ timeout: 60_000 });

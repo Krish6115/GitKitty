@@ -37,6 +37,8 @@ export interface ChatResult {
   truncated: boolean;
   usage: Usage | null;
   model: string;
+  /** The service that wrote this (with a fallback, not always the first one asked). */
+  service?: Provider['name'];
 }
 
 export type StreamEvent = { type: 'delta'; text: string } | { type: 'done'; result: ChatResult };
