@@ -9,6 +9,7 @@ import { chatE2E } from './chat.e2e.js';
 import { explainE2E } from './explain.e2e.js';
 import { featuresE2E } from './features.e2e.js';
 import { learnE2E } from './learn.e2e.js';
+import { narrationE2E } from './narration.e2e.js';
 import { onboardingE2E } from './onboarding.e2e.js';
 import { tourE2E } from './tour.e2e.js';
 import { waitE2E } from './wait.e2e.js';
@@ -26,6 +27,7 @@ const suites: Record<string, () => Promise<void>> = {
   'tour-ask': () => tourAskE2E(opt('repo')),
   contrib: () => contribE2E(opt('repo'), opt('pr')),
   'chat-action': () => chatActionE2E(opt('question')),
+  narration: () => narrationE2E(),
   onboarding: () => onboardingE2E(),
   tour: () => tourE2E(opt('repo')),
   chat: () => chatE2E(opt('question')),

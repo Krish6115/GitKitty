@@ -16,6 +16,7 @@ npm run e2e -w extension -- all  # or a single suite, e.g. tour
 | `drag` | The cat follows the pointer while dragged, lands where it's dropped, and stays there after a reload. |
 | `onboarding` | The welcome tab opens on install, asks for no server URL, and the connection test passes. |
 | `tour` | A tour from the cat menu: Next/Back across files, the browser back button, leaving and resuming. `--repo owner/name` |
+| `narration` | "Play tour" reads the steps (with a fake voice), the GitHub tab follows, and pause and speed work. |
 | `tour-ask` | "Ask" on a tour step opens the chat pointed at that step. |
 | `chat` | A question in the side panel streams an answer with citations and a Copy button. `--question "..."` |
 | `chat-action` | The chat finds an issue, "Show me" opens it, and the cat explains it. |
