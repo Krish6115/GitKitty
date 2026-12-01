@@ -1,7 +1,7 @@
 name: warm-tours
 
 # Once a week, tour popular repositories through the live Kitty server so their tours are cached (in Upstash Redis)
-# before anyone asks. Runs at a quiet hour because BharatCode serves one request per key at a time.
+# before anyone asks. Runs at a quiet hour to leave the shared model limits to people.
 # The list is kitty/server/scripts/popular-repos.json. Run it by hand from the Actions tab after changing the list.
 
 on:

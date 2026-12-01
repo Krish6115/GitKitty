@@ -135,7 +135,7 @@ export function createBharatCodeProvider(cfg: BharatCodeConfig): Provider {
       throw new KittyError('reasoning_budget_exhausted', 'The model spent its whole output budget reasoning and produced no answer.');
     }
     // We never send tools, so tool_calls (complete or cut off) are ignored, never executed.
-    const result: ChatResult = { text, finishReason, truncated: finishReason === 'length', usage, model };
+    const result: ChatResult = { text, finishReason, truncated: finishReason === 'length', usage, model, service };
     yield { type: 'done', result };
   }
 

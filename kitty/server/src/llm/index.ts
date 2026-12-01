@@ -63,13 +63,13 @@ export function withUsageLogging(p: Provider, log: UsageLogger): Provider {
     async chat(req) {
       const t0 = performance.now();
       const result = await p.chat(req);
-      log(usageEntry(req.kind, p.name, result, performance.now() - t0));
+      log(usageEntry(req.kind, result.service ?? p.name, result, performance.now() - t0));
       return result;
     },
     async *stream(req): AsyncGenerator<StreamEvent> {
       const t0 = performance.now();
       for await (const ev of p.stream(req)) {
-        if (ev.type === 'done') log(usageEntry(req.kind, p.name, ev.result, performance.now() - t0));
+        if (ev.type === 'done') log(usageEntry(req.kind, ev.result.service ?? p.name, ev.result, performance.now() - t0));
         yield ev;
       }
     },

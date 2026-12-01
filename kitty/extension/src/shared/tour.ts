@@ -105,6 +105,11 @@ export function finishState(prev: TourState | null, result: TourResult, login?: 
   return i >= 0 ? { ...next, currentIndex: i } : next;
 }
 
+/** The public web page for a repo tour, and a README badge that links to it. */
+export const tourPageUrl = (server: string, s: Pick<TourState, 'owner' | 'repo'>): string => `${server}/tour/${s.owner}/${s.repo}`;
+export const tourBadge = (server: string, s: Pick<TourState, 'owner' | 'repo'>): string =>
+  `[![Tour this repo with Kitty](https://img.shields.io/badge/tour%20this%20repo-GitKitty-1f883d)](${tourPageUrl(server, s)})`;
+
 export const TOUR_STATE_KEY = 'kitty:tour';
 
 export function startState(result: TourResult, login?: string): TourState {

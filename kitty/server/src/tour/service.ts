@@ -200,10 +200,12 @@ export async function getTour(deps: TourServiceDeps, req: TourRequest): Promise<
     let text = '';
     let usage: ChatResult['usage'] = null;
     let modelFailed = false;
+    let service: Provider['name'] = provider.name;
     try {
       const r = await streamToResult(provider, tourMessages(prompt, ctx.nonce, planned.length, planned.length, 'repo'), signal, onFirst, onRetry, 'none', onText); // Kitty chose the files: no reasoning needed
       text = r.text;
       usage = r.usage;
+      service = r.service ?? service;
     } catch (e) {
       // the tour already works from Kitty's own plan: a slow or failed model only costs the nicer explanations
       if (!(e instanceof KittyError) || !SOFT_MODEL_ERRORS.includes(e.code) || signal?.aborted) throw e;
@@ -216,7 +218,7 @@ export async function getTour(deps: TourServiceDeps, req: TourRequest): Promise<
     const out: TourResult = {
       tour: merged.tour,
       meta: {
-        owner, repo, sha, partial: tree.truncated, cached: false, provider: provider.name, repaired: false,
+        owner, repo, sha, partial: tree.truncated, cached: false, provider: service, repaired: false,
         droppedSteps: merged.ignored, usage, contextTokens: ctx.approxTokens, unreadableFiles,
         defaultBranch: info.default_branch, described: merged.described, ...(modelFailed ? { modelFailed } : {}),
         createdAt: new Date().toISOString(),
@@ -252,7 +254,7 @@ export async function getTour(deps: TourServiceDeps, req: TourRequest): Promise<
       partial: tree.truncated,
       cached: false,
       createdAt: new Date().toISOString(),
-      provider: provider.name,
+      provider: result.service ?? provider.name,
       repaired,
       droppedSteps: checked.dropped,
       usage,

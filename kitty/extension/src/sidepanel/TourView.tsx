@@ -3,10 +3,11 @@
 import { useState } from 'preact/hooks';
 import { openCopilot } from './chat-helpers';
 import { contextPack, contextPackFilename } from '../shared/context-pack';
+import { HOSTED_SERVER_URL } from '../shared/config';
 import { contributionPlan } from '../shared/contribute';
 import { stepUrl } from '../shared/github-page';
 import { Markdown } from '../shared/Markdown';
-import { TOUR_STATE_KEY, withIndex, type TourState } from '../shared/tour';
+import { TOUR_STATE_KEY, tourBadge, tourPageUrl, withIndex, type TourState } from '../shared/tour';
 import { Icon } from '../shared/Icon';
 
 export async function openStep(state: TourState, i: number): Promise<void> {
@@ -40,6 +41,27 @@ function ContextPack({ state }: { state: TourState }) {
         <button class="ghost small" disabled={state.streaming} data-kitty="context-copilot" onClick={() => void openCopilot(`${md()}\n\nUsing the context above, help me with: `)}><Icon name="copilot" size={12} /> Ask Copilot with this context</button>
       </div>
       {state.streaming && <p class="muted small">Ready when Kitty finishes the tour.</p>}
+    </section>
+  );
+}
+
+/** Share a finished repo tour as a web page, or as a badge for the project's README. */
+function ShareTour({ state }: { state: TourState }) {
+  const [copied, setCopied] = useState('');
+  const copy = (what: string, text: string): void =>
+    void navigator.clipboard.writeText(text).then(() => {
+      setCopied(what);
+      setTimeout(() => setCopied(''), 1500);
+    });
+  const { meta } = state.result;
+  if (state.streaming || meta.issue || meta.pr) return null;
+  return (
+    <section data-kitty="share-tour">
+      <p class="small">Share this tour (public repositories only).</p>
+      <div class="row">
+        <button class="ghost small" onClick={() => copy('link', tourPageUrl(HOSTED_SERVER_URL, state))}>{copied === 'link' ? 'Copied' : 'Copy link'}</button>
+        <button class="ghost small" onClick={() => copy('badge', tourBadge(HOSTED_SERVER_URL, state))}>{copied === 'badge' ? 'Copied' : 'Copy README badge'}</button>
+      </div>
     </section>
   );
 }
@@ -97,6 +119,7 @@ export function TourPanel({ state, onAsk }: { state: TourState; onAsk: (index: n
         {tour.good_first_issue_tips.length > 0 && <ul>{tour.good_first_issue_tips.map((t) => <li key={t}>{t}</li>)}</ul>}
       </details>
       <ContextPack state={state} />
+      <ShareTour state={state} />
       <p class="muted small">Commit {meta.sha.slice(0, 7)} · {meta.provider}{meta.cached ? ' · cached' : ''}</p>
     </details>
   );

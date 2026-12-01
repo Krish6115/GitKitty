@@ -1,0 +1,43 @@
+import type { TourResult } from '../tour/schema.js';
+import { htmlPage } from './page-style.js';
+
+const ESCAPES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+/** Tours are written by a model from repository content, so every value is escaped. */
+const esc = (s: string): string => s.replace(/[&<>"']/g, (c) => ESCAPES[c] ?? c);
+
+const INSTALL = '<a class="btn" href="/">Get Kitty for your browser</a>';
+const paragraph = (text: string): string => `<p style="white-space:pre-wrap">${esc(text)}</p>`;
+
+export function tourPage({ tour, meta }: TourResult): string {
+  const name = `${meta.owner}/${meta.repo}`;
+  const repoUrl = `https://github.com/${encodeURIComponent(meta.owner)}/${encodeURIComponent(meta.repo)}`;
+  const fileUrl = (path: string): string => esc(`${repoUrl}/blob/${encodeURIComponent(meta.sha)}/${path.split('/').map(encodeURIComponent).join('/')}`);
+  const steps = tour.steps
+    .map((s) => `<li><h3><a href="${fileUrl(s.path)}">${esc(s.title)}</a></h3><code>${esc(s.path)}</code>${paragraph(s.what)}<p><strong>Why it matters:</strong> ${esc(s.why_it_matters)}</p></li>`)
+    .join('\n');
+  return htmlPage(
+    esc(`Tour of ${name} | GitKitty`),
+    esc(tour.summary.replace(/\s+/g, ' ').slice(0, 160)),
+    `  <h1>${esc(name)}</h1>
+  <p class="lead">${esc(tour.summary)}</p>
+  ${tour.stack.length ? `<p class="meta">${esc(tour.stack.join(' · '))}</p>` : ''}
+  ${INSTALL}
+  <a class="btn ghost" href="${esc(repoUrl)}">View on GitHub</a>
+  <h2>The tour</h2>
+  <ol class="steps">${steps}</ol>
+  <h2>How to run it</h2>${paragraph(tour.how_to_run)}
+  <h2>How to contribute</h2>${paragraph(tour.how_to_contribute)}
+  <footer>Written by a language model from commit ${esc(meta.sha.slice(0, 7))}; check the code before relying on it. <a href="/privacy">Privacy policy</a></footer>`,
+  );
+}
+
+export function noTourPage(owner: string, repo: string): string {
+  const name = esc(`${owner}/${repo}`);
+  return htmlPage(
+    `No tour of ${name} yet | GitKitty`,
+    'This repository has not been toured yet.',
+    `  <h1>No tour of ${name} yet</h1>
+  <p class="lead">Open the repository with Kitty installed and choose "Tour this repo". The finished tour of a public repository appears here.</p>
+  ${INSTALL}`,
+  );
+}

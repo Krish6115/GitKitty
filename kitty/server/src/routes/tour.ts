@@ -9,11 +9,22 @@ import { TourRequestSchema, type TourStep } from '../tour/schema.js';
 import type { TourStage, TourStart } from '../tour/service.js';
 import { getTour } from '../tour/service.js';
 import { getPrTour } from '../tour/pr-service.js';
+import { noTourPage, tourPage } from './tour-page.js';
 import { guard, sendEvent, withPings, type RouteDeps } from './common.js';
 
 export function tourRoute(env: Env, limiter: RateLimiter, deps: RouteDeps = {}): Hono {
   const route = new Hono();
   const cache = tourCacheFromEnv(env, deps.storeFetch);
+
+  // a finished public-repo tour as a web page; it only reads the cache, so it costs no tokens
+  route.get('/tour/:owner/:repo', async (c) => {
+    const { owner, repo } = c.req.param();
+    const name = /^(?!\.{1,2}$)[A-Za-z0-9_.-]{1,100}$/;
+    if (!name.test(owner) || !name.test(repo)) return c.notFound();
+    const found = await cache.latest?.(`${owner}/${repo}`.toLowerCase());
+    c.header('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'");
+    return found ? c.html(tourPage(found)) : c.html(noTourPage(owner, repo), 404);
+  });
 
   route.post('/tour', async (c) => {
     const body = TourRequestSchema.safeParse(await c.req.json().catch(() => null));
