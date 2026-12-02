@@ -10,6 +10,7 @@ import { explainE2E } from './explain.e2e.js';
 import { featuresE2E } from './features.e2e.js';
 import { learnE2E } from './learn.e2e.js';
 import { onboardingE2E } from './onboarding.e2e.js';
+import { tourQuizE2E } from './tour-quiz.e2e.js';
 import { tourE2E } from './tour.e2e.js';
 import { waitE2E } from './wait.e2e.js';
 
@@ -23,6 +24,7 @@ const which = args.find((a) => !a.startsWith('--') && !args[args.indexOf(a) - 1]
 const suites: Record<string, () => Promise<void>> = {
   cat: () => catE2E(),
   drag: () => dragE2E(),
+  'tour-quiz': () => tourQuizE2E(),
   'tour-ask': () => tourAskE2E(opt('repo')),
   contrib: () => contribE2E(opt('repo'), opt('pr')),
   'chat-action': () => chatActionE2E(opt('question')),

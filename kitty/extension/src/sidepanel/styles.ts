@@ -38,6 +38,7 @@ export const css = `
   .steps button.ask-step:hover { border-color: var(--accent-hover); color: var(--accent-hover); }
   .steps button.step:hover, .steps li.current button.step { background: rgb(46 160 67 / 0.15); }
   .tour-panel { border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; margin-bottom: 10px; background: var(--panel); }
+  .tour-quiz { margin: 8px 0; } .tour-quiz ul { padding-left: 18px; margin: 4px 0; } button.choice code { font-size: 12px; }
   .tour-panel > summary { cursor: pointer; font-size: 13px; }
   .tour-panel[open] { max-height: 45vh; overflow-y: auto; }
   .fix-plan { border-top: 1px solid var(--line); margin-top: 6px; padding-top: 6px; } .fix-plan h4 { margin: 8px 0 4px; }
