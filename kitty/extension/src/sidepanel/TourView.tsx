@@ -9,6 +9,7 @@ import { stepUrl } from '../shared/github-page';
 import { Markdown } from '../shared/Markdown';
 import { TOUR_STATE_KEY, tourBadge, tourPageUrl, withIndex, type TourState } from '../shared/tour';
 import { Icon } from '../shared/Icon';
+import { TourQuiz } from './TourQuiz';
 
 export async function openStep(state: TourState, i: number): Promise<void> {
   const next = withIndex(state, i);
@@ -119,6 +120,7 @@ export function TourPanel({ state, onAsk }: { state: TourState; onAsk: (index: n
         {tour.good_first_issue_tips.length > 0 && <ul>{tour.good_first_issue_tips.map((t) => <li key={t}>{t}</li>)}</ul>}
       </details>
       <ContextPack state={state} />
+      <TourQuiz state={state} />
       <ShareTour state={state} />
       <p class="muted small">Commit {meta.sha.slice(0, 7)} · {meta.provider}{meta.cached ? ' · cached' : ''}</p>
     </details>
