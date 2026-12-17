@@ -2,7 +2,9 @@
 
 # GitKitty
 
-Git and GitHub notes, real-world scenarios, and Kitty: a Chrome extension that tours repositories and answers Git questions on github.com.
+Open a GitHub repo and Kitty shows you which files to read first and how they fit together.
+
+**[Try a three-file tour without installing anything](docs/sample-tour.md)** · [Install the Chrome extension](#install-kitty) · [Git notes](#learning-material)
 
 [![Release](https://img.shields.io/github/v/release/Krish6115/GitKitty)](https://github.com/Krish6115/GitKitty/releases/latest)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
@@ -24,7 +26,9 @@ Kitty is a Chrome extension for github.com. It works on the page you already hav
 
 Kitty explains and guides; it doesn't write code. When you ask for code, it hands the request to GitHub Copilot.
 
-**Install:** download the zip from the [latest release](https://github.com/Krish6115/GitKitty/releases/latest), unzip it, open `chrome://extensions`, turn on Developer mode and choose **Load unpacked**. You can also press `Alt+K` (`MacCtrl+K` on macOS) to open Kitty anytime.
+## Install Kitty
+
+Download the zip from the [latest release](https://github.com/Krish6115/GitKitty/releases/latest), unzip it, open `chrome://extensions`, turn on Developer mode and choose **Load unpacked**. You can also press `Alt+K` (`MacCtrl+K` on macOS) to open Kitty anytime.
 
 Architecture, local setup and self-hosting are in [kitty/README.md](kitty/README.md).
 
