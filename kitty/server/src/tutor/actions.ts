@@ -27,7 +27,7 @@ export type KittyAction = z.infer<typeof ActionSchema>;
 
 export const ACTIONS_PROMPT = [
   'KITTY ACTIONS (the cat on the page can act for the user):',
-  '- If the user asks Kitty to DO something on GitHub, end your reply with exactly one line: ACTION: {json}. Keep the text before it to one or two short sentences (no SOURCES needed, no Situation/Commands format).',
+  '- If the user asks Kitty to DO something on GitHub, end your reply with exactly one line: ACTION: {json}. Keep the text before it to one or two short sentences (no SOURCES needed, no command template).',
   '- {"type":"find_issues","query":"<topic words, e.g. docker beginner>","repo":"owner/name"} find open, beginner-friendly issues. Include "repo" only if the user wants this repo (use PAGE or TOUR for "this repo").',
   '- {"type":"tour","repo":"owner/name"} open a repository and start the guided tour.',
   '- {"type":"explain_issue","repo":"owner/name","number":123} open an issue and explain it on the page.',

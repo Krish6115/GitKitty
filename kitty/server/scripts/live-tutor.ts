@@ -55,10 +55,10 @@ for (const [i, c] of CASES.entries()) {
     const u = calls[0];
     totalTokens += u?.totalTokens ?? 0;
     const cited = /\[\d\]/.test(answer);
-    const format = ['**Situation:**', '**Commands:**', '**Why:**'].filter((h) => answer.includes(h)).length;
+    const format = ['**Commands:**', '**Why:**'].filter((h) => answer.includes(h)).length;
     const ok = c.expect ? (c.expect.test(answer) ? 'expected behaviour: yes' : 'expected behaviour: NO') : '';
     console.log(`\n[${i + 1}] ${c.kind}: ${c.q}`);
-    console.log(`    cited: ${cited}  format sections: ${format}/3  unverified flags: ${unverified.length ? unverified.join(' ') : 'none'}  sources: ${sources}${weak ? ' (weak)' : ''}  ${ok}`);
+    console.log(`    cited: ${cited}  format sections: ${format}/2  unverified flags: ${unverified.length ? unverified.join(' ') : 'none'}  sources: ${sources}${weak ? ' (weak)' : ''}  ${ok}`);
     console.log(`    tokens: ${u?.promptTokens}+${u?.completionTokens}=${u?.totalTokens}  finish: ${u?.finishReason}  first text: ${first ? (first / 1000).toFixed(1) : '?'}s  total: ${((performance.now() - t0) / 1000).toFixed(1)}s`);
     console.log(`    answer: ${answer.replace(/\s+/g, ' ').slice(0, show ? 4000 : 200)}`);
   } catch (e) {

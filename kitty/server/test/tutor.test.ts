@@ -40,7 +40,8 @@ describe('prompt', () => {
     const msgs = tutorMessages('q?', [{ role: 'user', content: 'earlier' }, { role: 'assistant', content: 'reply' }], SOURCES, true);
     expect(msgs.map((m) => m.role)).toEqual(['system', 'user', 'assistant', 'user']);
     expect(msgs[0]?.content).toMatch(/Never invent commands or flags/);
-    expect(msgs[0]?.content).toMatch(/\*\*Situation:\*\*/);
+    expect(msgs[0]?.content).toContain('Do not restate the question');
+    expect(msgs[0]?.content).not.toMatch(/\*\*Situation:\*\*/);
     expect(msgs.at(-1)?.content).toMatch(/NOTE: no closely relevant sources/);
   });
 });

@@ -47,8 +47,6 @@ function mockTutor(prompt: string): string {
   }
   const cite = titles.map((t) => `[${t.n}]`).join('');
   return [
-    `**Situation:** You asked a Git question; Kitty found ${titles.map((t) => `"${t.title}"`).join(' and ')} ${cite}.`,
-    '',
     '**Commands:**',
     '```bash',
     'git status   # see where you are',
