@@ -11,6 +11,8 @@ export const HOME_HTML = htmlPage(
   <a class="btn ghost" href="https://github.com/Krish6115/GitKitty" target="_blank" rel="noopener">View on GitHub</a>
   <p class="meta">Free. Works in Chrome, Edge, Brave and other Chromium browsers. No account needed.</p>
 
+  <p><a href="https://github.com/Krish6115/GitKitty/blob/main/docs/sample-tour.md">Try a three-file tour of GitKitty</a> on GitHub. No installation needed.</p>
+
   <video src="/kitty-promo.mp4" controls muted playsinline preload="metadata"></video>
 
   <h2>What Kitty does</h2>

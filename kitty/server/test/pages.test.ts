@@ -9,7 +9,9 @@ describe('public pages', () => {
     const res = await app.request('/');
     expect(res.status).toBe(200);
     expect(res.headers.get('content-type')).toContain('text/html');
-    expect(await res.text()).toContain('href="/privacy"');
+    const html = await res.text();
+    expect(html).toContain('href="/privacy"');
+    expect(html).toContain('href="https://github.com/Krish6115/GitKitty/blob/main/docs/sample-tour.md"');
   });
 
   it('serves the privacy policy', async () => {
