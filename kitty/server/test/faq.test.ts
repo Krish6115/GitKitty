@@ -1,12 +1,20 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { createFaqMatcher, type FaqEntry } from '../src/tutor/faq.js';
 import { streamTutor, type TutorEvent } from '../src/tutor/service.js';
 import { createMockProvider } from '../src/llm/mock.js';
 
+it('keeps saved replies free of scenario recaps', () => {
+  const data = JSON.parse(readFileSync(new URL('../data/faq.json', import.meta.url), 'utf8'));
+  for (const entry of data.entries) {
+    expect(entry.answer, entry.id).not.toMatch(/^\s*\**Situation:/i);
+  }
+});
+
 const entry = (id: string, questions: string[]): FaqEntry => ({
   id,
   questions,
-  answer: `**Situation:** answer for ${id} [1].`,
+  answer: `Saved answer for ${id} [1].`,
   sources: [{ n: 1, title: 'Pro Git', headingPath: ['Reset'], sourceFile: 'Git/references/reset-demystified.md', sourceUrl: 'https://git-scm.com/book', license: 'CC BY-NC-SA 3.0' }],
 });
 const faq = createFaqMatcher([

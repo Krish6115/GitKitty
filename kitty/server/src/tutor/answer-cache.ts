@@ -36,7 +36,7 @@ export function answerKey(req: TutorRequest, historyLength: number): string | nu
   if (historyLength > 0 || req.page || req.tour) return null;
   const wording = req.question.toLowerCase().replace(/\s+/g, ' ').trim().replace(/[\s?!.]+$/, '');
   if (wording.length < 8) return null;
-  return createHash('sha256').update(`${req.level ?? 'auto'}\n${wording}`).digest('hex').slice(0, 40);
+  return createHash('sha256').update(`v2\n${req.level ?? 'auto'}\n${wording}`).digest('hex').slice(0, 40);
 }
 
 export function answerCacheFromEnv(env: Env, fetchImpl?: typeof fetch): AnswerCache {
