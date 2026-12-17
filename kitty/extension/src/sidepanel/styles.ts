@@ -42,6 +42,7 @@ export const css = `
   .player .captions { position: relative; max-height: 110px; overflow-y: auto; color: var(--muted); } .player .captions p { margin: 0; }
   .player .captions .now { color: var(--fg); background: rgb(46 160 67 / 0.18); border-radius: 4px; }
   .player select { font: inherit; font-size: 12px; max-width: 220px; color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 2px 4px; }
+  .tour-quiz { margin: 8px 0; } .tour-quiz ul { padding-left: 18px; margin: 4px 0; } button.choice code { font-size: 12px; }
   .tour-panel > summary { cursor: pointer; font-size: 13px; }
   .tour-panel[open] { max-height: 45vh; overflow-y: auto; }
   .fix-plan { border-top: 1px solid var(--line); margin-top: 6px; padding-top: 6px; } .fix-plan h4 { margin: 8px 0 4px; }
