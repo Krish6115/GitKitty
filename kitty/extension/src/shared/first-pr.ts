@@ -21,9 +21,10 @@ export function stepsDoneBy(href: string, issue: FirstPrIssue | undefined, login
   const done: string[] = [];
   if (path === `/${repo}/issues/${issue.number}`) done.push('pick');
   // your fork: github.com/<you>/<repo>
-  if (login && path.startsWith(`/${login.toLowerCase()}/${name}`)) done.push('pick', 'fork');
+  const fork = login && name ? `/${login.toLowerCase()}/${name}` : undefined;
+  if (fork && (path === fork || path.startsWith(`${fork}/`))) done.push('pick', 'fork');
   // a compare page or a pull request in the project means the branch was pushed
-  if (path.startsWith(`/${repo}/compare/`) || (login && path.startsWith(`/${login.toLowerCase()}/${name}/compare/`))) done.push('pick', 'fork', 'branch', 'change', 'commit');
+  if (path.startsWith(`/${repo}/compare/`) || (fork && path.startsWith(`${fork}/compare/`))) done.push('pick', 'fork', 'branch', 'change', 'commit');
   if (new RegExp(`^/${repo.replace(/[.]/g, '\\.')}/pull/\\d+`).test(path)) done.push('pick', 'fork', 'branch', 'change', 'commit', 'push');
   return [...new Set(done)];
 }
