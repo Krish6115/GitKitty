@@ -45,8 +45,11 @@ export function useTour() {
   }, []);
 
   // Back/forward or a manual click onto another tour file: that step becomes current.
+  // Once per page: while the next step's page is still loading, the old page must not pull the tour back to its own step.
+  const syncedHref = useRef('');
   useEffect(() => {
-    if (!tour) return;
+    if (!tour || syncedHref.current === href) return;
+    syncedHref.current = href;
     const synced = syncToPath(tour, pathFromUrl(href, tour, tour.sha));
     if (synced !== tour) void save(synced);
   }, [href, tour]);
