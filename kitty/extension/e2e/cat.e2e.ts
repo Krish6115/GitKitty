@@ -24,6 +24,24 @@ export async function catE2E(): Promise<void> {
   await page.goto('https://github.com/git/git', { waitUntil: 'domcontentloaded' });
   await check('repo page');
   await page.screenshot({ path: join(OUT_DIR, 'cat.png') });
+  // Escape closes Kitty's menu, but not while typing in a GitHub text field
+  const menuVisible = (): Promise<boolean> =>
+    page.evaluate(() => Boolean(document.getElementById('kitty-root')?.shadowRoot?.querySelector('.bubble.menu')));
+  await page.evaluate(() => document.getElementById('kitty-root')?.shadowRoot?.querySelector<HTMLButtonElement>('.cat')?.click());
+  await page.waitForFunction(() => Boolean(document.getElementById('kitty-root')?.shadowRoot?.querySelector('.bubble.menu')), null, { timeout: 2_000 });
+  await page.evaluate(() => {
+    const ta = document.createElement('textarea');
+    ta.id = 'kitty-e2e-ta';
+    document.body.append(ta);
+    ta.focus();
+  });
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(100);
+  if (!(await menuVisible())) throw new Error('Escape inside textarea should not close Kitty menu');
+  await page.evaluate(() => document.getElementById('kitty-e2e-ta')?.remove());
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => !document.getElementById('kitty-root')?.shadowRoot?.querySelector('.bubble.menu'), null, { timeout: 2_000 });
+  log('escape: ignored in textarea, closes menu outside editable fields');
   // theme follows GitHub's setting: OS dark -> dark; GitHub forced light -> light
   await page.emulateMedia({ colorScheme: 'dark' });
   await page.waitForTimeout(200);

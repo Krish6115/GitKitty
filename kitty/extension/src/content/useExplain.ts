@@ -5,6 +5,7 @@ import type { ChatSource } from '../shared/chat';
 import { errorText, EXPLAIN_PORT, type CiTarget, type ExplainPortEvent, type ExplainSelectionMessage } from '../shared/messages';
 import { pageTypeFromUrl } from '../shared/page-type';
 import { getSettings } from '../shared/settings';
+import { shouldCloseOnEscape } from './escape';
 import { isEditable, shouldOffer, type Rect } from './selection';
 
 export interface Explanation {
@@ -128,15 +129,17 @@ export function useExplain(hostId: string) {
     return () => chrome.runtime.onMessage.removeListener(onMessage);
   }, [explain]);
 
+  const open = Boolean(offer || current);
   useEffect(() => {
+    if (!open) return;
     const onKey = (e: KeyboardEvent): void => {
-      if (e.key !== 'Escape') return;
+      if (!shouldCloseOnEscape(e)) return;
       setOffer(null);
       close();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [close]);
+  }, [open, close]);
 
   return { offer: pillEnabled ? offer : null, current, explain, close };
 }
