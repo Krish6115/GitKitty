@@ -15,6 +15,7 @@ import type { BeginnerIssues, PreflightResult } from '../shared/contribute';
 import { CHAT_FOCUS_KEY, type ChatFocus } from '../shared/tour';
 import { GuideBubble, GuidesMenu } from './GuideBubble';
 import { CatMenu } from './CatMenu';
+import { escapeAction, shouldCloseOnEscape } from './escape';
 import { useGuide } from './useGuide';
 
 /** Re-find the file header after navigation (GitHub renders file views asynchronously) and track scroll/resize. */
@@ -39,6 +40,7 @@ function useHighlight(active: boolean, href: string): Box | null {
 export function KittyApp() {
   const t = useTour();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [tourHidden, setTourHidden] = useState(false);
   const [chatHint, setChatHint] = useState(false);
   // contributor helpers: good first issues (repo pages) and PR pre-flight (PR pages)
   const [panel, setPanel] = useState<'none' | 'issues' | 'preflight' | 'guides'>('none');
@@ -50,9 +52,11 @@ export function KittyApp() {
   const prNo = pullNumberFromUrl(t.href);
   const ciRun = actionsRunFromUrl(t.href);
   useEffect(() => setPanel((p) => (p === 'preflight' ? 'none' : p)), [prNo]);
+  useEffect(() => setTourHidden(false), [t.tour?.sha, t.tour?.currentIndex]);
   const startTour = (issue?: number, pr?: number): void => {
     setMenuOpen(false);
     setPanel('none');
+    setTourHidden(false);
     setLastIssue(issue);
     t.start(issue, pr);
   };
@@ -72,14 +76,37 @@ export function KittyApp() {
     } else void issueText(a.number).then(requestExplain);
   });
   const step = t.tour && t.onTourRepo ? t.tour.steps[t.tour.currentIndex] : undefined;
-  const showStep = Boolean(step && t.atCurrentStep);
+  const hasTourBubble = Boolean(!tourHidden && t.tour && t.onTourRepo && step);
+  const showStep = Boolean(hasTourBubble && t.atCurrentStep);
   const tourBox = useHighlight(showStep && !g.state, t.href);
   const box = g.state ? (g.view?.kind === 'here' ? g.view.box : null) : tourBox;
   const loading = t.phase.kind === 'loading';
   const vp = viewport();
   // During a tour the cat walks to the highlighted file header; otherwise it rests bottom-right.
   // anything Kitty is showing counts as "in use": a moved cat only walks home after a minute of nothing
-  const busy = menuOpen || panel !== 'none' || t.phase.kind !== 'idle' || Boolean(t.tour && t.onTourRepo) || Boolean(g.state);
+  const busy = menuOpen || panel !== 'none' || t.phase.kind !== 'idle' || hasTourBubble || Boolean(g.state);
+
+  const escAction = escapeAction({
+    guide: Boolean(g.state),
+    panel,
+    hasRepo: Boolean(t.repo),
+    phase: t.phase.kind,
+    tourBubble: hasTourBubble,
+    menuOpen,
+  });
+  useEffect(() => {
+    if (!escAction) return;
+    const onKey = (e: KeyboardEvent): void => {
+      if (!shouldCloseOnEscape(e)) return;
+      if (escAction === 'guide') g.exit();
+      else if (escAction === 'panel') setPanel('none');
+      else if (escAction === 'error') t.setPhase({ kind: 'idle' });
+      else if (escAction === 'tour') setTourHidden(true);
+      else setMenuOpen(false);
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [escAction, g.exit, t.setPhase]);
   const spot = box && g.state ? guideSpot(box, vp) : null;
   const cat = useCatMotion(box ? (spot ? spot.point : besideBox(box, vp)) : null, loading, busy);
   // Near the top the bubble goes under the cat, so the container is anchored by its top edge instead of its bottom.
@@ -114,7 +141,7 @@ export function KittyApp() {
         </div>
       </div>
     );
-  } else if (t.tour && t.onTourRepo && step) {
+  } else if (hasTourBubble && t.tour && step) {
     const n = t.tour.currentIndex;
     const total = t.tour.steps.length;
     bubble = showStep ? (
@@ -165,6 +192,7 @@ export function KittyApp() {
     bubble = <PreflightView state={preflightApi.state} onClose={() => setPanel('none')} onHint={() => setChatHint(true)} {...(t.repo ? { target: t.repo } : {})} />;
   } else if (menuOpen) {
     const close = (): void => setMenuOpen(false);
+    const resumeTour = tourHidden && t.tour && t.onTourRepo ? t.tour : t.resumable;
     bubble = (
       <CatMenu
         repo={t.repo}
@@ -172,14 +200,22 @@ export function KittyApp() {
         prNo={prNo}
         ciRun={Boolean(ciRun)}
         chatHint={chatHint}
-        resume={t.resumable ? { step: t.resumable.currentIndex + 1, total: t.resumable.steps.length } : null}
+        resume={resumeTour ? { step: resumeTour.currentIndex + 1, total: resumeTour.steps.length } : null}
         act={{
           onCi: () => { close(); if (t.repo && ciRun) requestCiExplain({ owner: t.repo.owner, repo: t.repo.repo, ...ciRun }); },
           onFixIssue: () => issueNo && startTour(issueNo),
           onPreflight: () => { close(); setPanel('preflight'); if (t.repo && prNo) preflightApi.run({ owner: t.repo.owner, repo: t.repo.repo, pr: prNo }); },
           onPrTour: () => prNo && startTour(undefined, prNo),
           onTour: () => startTour(),
-          onResume: () => { close(); void t.resume(); },
+          onResume: () => {
+            close();
+            if (tourHidden && t.tour && t.onTourRepo) {
+              setTourHidden(false);
+              if (!t.atCurrentStep) void t.goTo(t.tour.currentIndex);
+            } else {
+              void t.resume();
+            }
+          },
           onFindIssues: () => { close(); setPanel('issues'); if (t.repo) issuesApi.run({ owner: t.repo.owner, repo: t.repo.repo }); },
           onGuides: () => { close(); setPanel('guides'); },
           onAsk: () => void chrome.runtime.sendMessage({ type: 'open-chat' }).then((r: { ok?: boolean } | undefined) => (r?.ok ? close() : setChatHint(true))),
