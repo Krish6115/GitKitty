@@ -101,7 +101,10 @@ export function KittyApp() {
       if (escAction === 'guide') g.exit();
       else if (escAction === 'panel') setPanel('none');
       else if (escAction === 'error') t.setPhase({ kind: 'idle' });
-      else if (escAction === 'tour') setTourHidden(true);
+      else if (escAction === 'tour') {
+        setTourHidden(true);
+        setMenuOpen(false);
+      }
       else setMenuOpen(false);
     };
     document.addEventListener('keydown', onKey);
@@ -239,7 +242,7 @@ export function KittyApp() {
           title="Kitty: click for options, drag to move"
           onPointerDown={cat.onPointerDown}
           onClick={() => {
-            if (cat.consumeDrag()) return; // a drag isn't a click
+            if (cat.consumeDrag() || hasTourBubble) return; // a drag isn't a click; ignore clicks while a tour bubble is shown
             setMenuOpen((o) => !o);
           }}
         >
