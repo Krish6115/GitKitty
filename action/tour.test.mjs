@@ -27,6 +27,7 @@ test('requests only owner and name, then checks the published source revision', 
   });
   assert.deepEqual(calls, ['https://kitty-server.vercel.app/tour', url]);
   assert.equal(result.url, url);
+  assert.equal(result.sha, sha);
   assert.ok(result.badge.endsWith(`](${url})`));
 });
 
@@ -55,7 +56,14 @@ test('never advertises an incomplete tour or a stale public page', async () => {
   }
 });
 
-test('runner entry point writes both outputs and a copyable summary in lookup mode', () => {
+test('lookup rejects branch links, other repositories and mixed revisions', async () => {
+  for (const html of [page.replace(sha, 'main'), page.replace('alice', 'bob'),
+    page + page.replace(sha, 'b'.repeat(40))]) {
+    await assert.rejects(run(repository, 'false', async () => new Response(html)), /expected tour/);
+  }
+});
+
+test('runner entry point writes the published revision and a copyable summary in lookup mode', () => {
   const dir = mkdtempSync(join(tmpdir(), 'gitkitty-'));
   try {
     const event = join(dir, 'event.json');
@@ -73,10 +81,13 @@ test('runner entry point writes both outputs and a copyable summary in lookup mo
     });
     assert.equal(child.status, 0, child.stderr);
     const lines = readFileSync(output, 'utf8').trim().split('\n');
-    assert.equal(lines.length, 2);
+    assert.equal(lines.length, 3);
     assert.equal(lines[0], 'tour-url=' + url);
     assert.ok(lines[1].startsWith('badge=[!['));
-    assert.ok(readFileSync(summary, 'utf8').includes(lines[1].slice(6)));
+    assert.equal(lines[2], 'tour-sha=' + sha);
+    const markdown = readFileSync(summary, 'utf8');
+    assert.ok(markdown.includes(lines[1].slice(6)));
+    assert.ok(markdown.includes('https://github.com/alice/example/tree/' + sha));
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

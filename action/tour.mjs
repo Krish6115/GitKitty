@@ -54,9 +54,16 @@ export async function run(repository, generate = 'true', request = fetch) {
   if (page.status === 404) throw new Error('No published tour found. Run again with generate-tour enabled.');
   checkResponse(page);
   const html = await page.text();
-  const prefix = `href="https://github.com/${owner}/${repo}/blob/`.toLowerCase();
-  if (!html.toLowerCase().includes(prefix + (revision ? revision + '/' : ''))) {
+  const prefix = `https://github.com/${owner}/${repo}/blob/`.toLowerCase();
+  const commits = new Set();
+  for (const [, href] of html.matchAll(/<a\s+[^>]*?\bhref="([^"]+)"/gi)) {
+    if (!href.toLowerCase().startsWith(prefix)) continue;
+    const match = /^([a-f0-9]{40})\/.+/.exec(href.slice(prefix.length));
+    if (match) commits.add(match[1]);
+  }
+  const [sha] = commits;
+  if (commits.size !== 1 || (revision && sha !== revision)) {
     throw new Error('The public page does not contain the expected tour. Retry later.');
   }
-  return { url, badge: `[![Tour this repo with GitKitty](https://img.shields.io/badge/tour%20this%20repo-GitKitty-1f883d)](${url})` };
+  return { url, sha, badge: `[![Tour this repo with GitKitty](https://img.shields.io/badge/tour%20this%20repo-GitKitty-1f883d)](${url})` };
 }

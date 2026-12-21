@@ -65,6 +65,8 @@ The Action sends the repository owner and name to GitKitty's [hosted service](ht
 
 Set `generate-tour: 'false'` to check an existing page without requesting generation. Both modes verify the public page before returning `steps.kitty.outputs.tour-url` and `steps.kitty.outputs.badge`. A missing page or incomplete generation fails the step.
 
+The run summary links to the files as they appear in the tour. Use `steps.kitty.outputs.tour-sha` to get that commit in another step. It can be older than the current branch tip when GitKitty reuses a tour.
+
 The example follows `main`. To lock the Action to a reviewed version, replace `main` with its full commit SHA.
 
 ## Learning material
