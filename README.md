@@ -8,6 +8,7 @@ Open a GitHub repo and Kitty shows you which files to read first and how they fi
 
 [Add a tour to your repository with GitHub Actions](#github-action)
 
+[![GitKitty on GitHub Marketplace](https://img.shields.io/badge/GitHub%20Marketplace-GitKitty-6f42c1?logo=github)](https://github.com/marketplace/actions/gitkitty-repository-tour)
 [![Release](https://img.shields.io/github/v/release/Krish6115/GitKitty)](https://github.com/Krish6115/GitKitty/releases/latest)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
@@ -30,7 +31,7 @@ Kitty explains and guides; it doesn't write code. When you ask for code, it hand
 
 ## Install Kitty
 
-Download the zip from the [latest release](https://github.com/Krish6115/GitKitty/releases/latest), unzip it, open `chrome://extensions`, turn on Developer mode and choose **Load unpacked**. You can also press `Alt+K` (`MacCtrl+K` on macOS) to open Kitty anytime.
+Download the [Chrome extension ZIP](https://github.com/Krish6115/GitKitty/releases/download/v0.10.0/kitty-extension-v0.10.0.zip), unzip it, open `chrome://extensions`, turn on Developer mode and choose **Load unpacked**. You can also press `Alt+K` (`MacCtrl+K` on macOS) to open Kitty anytime.
 
 Architecture, local setup and self-hosting are in [kitty/README.md](kitty/README.md).
 
@@ -53,7 +54,7 @@ jobs:
   tour:
     runs-on: ubuntu-latest
     steps:
-      - uses: Krish6115/GitKitty@main
+      - uses: Krish6115/GitKitty@v1.0.0
         id: kitty
         with:
           generate-tour: 'true'
@@ -67,7 +68,7 @@ Set `generate-tour: 'false'` to check an existing page without requesting genera
 
 The run summary links to the files as they appear in the tour. Use `steps.kitty.outputs.tour-sha` to get that commit in another step. It can be older than the current branch tip when GitKitty reuses a tour.
 
-The example follows `main`. To lock the Action to a reviewed version, replace `main` with its full commit SHA.
+The example uses [v1.0.0](https://github.com/Krish6115/GitKitty/releases/tag/v1.0.0). To pin the Action to a specific commit, replace `v1.0.0` with its full commit SHA.
 
 ## Learning material
 

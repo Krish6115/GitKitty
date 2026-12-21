@@ -21,7 +21,7 @@ Kitty is a Chrome extension (Manifest V3) plus a small Hono server. The extensio
 
 ## Install
 
-1. Download the zip from the [latest release](https://github.com/Krish6115/GitKitty/releases/latest) and unzip it.
+1. Download the [Chrome extension ZIP](https://github.com/Krish6115/GitKitty/releases/download/v0.10.0/kitty-extension-v0.10.0.zip) and unzip it.
 2. Open `chrome://extensions`, turn on Developer mode, click **Load unpacked** and pick the folder.
 3. Open a repository on github.com and click the cat.
 
