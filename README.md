@@ -6,6 +6,8 @@ Open a GitHub repo and Kitty shows you which files to read first and how they fi
 
 **[Try a three-file tour without installing anything](docs/sample-tour.md)** · [Install the Chrome extension](#install-kitty) · [Git notes](#learning-material)
 
+[Add a tour to your repository with GitHub Actions](#github-action)
+
 [![Release](https://img.shields.io/github/v/release/Krish6115/GitKitty)](https://github.com/Krish6115/GitKitty/releases/latest)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
@@ -31,6 +33,41 @@ Kitty explains and guides; it doesn't write code. When you ask for code, it hand
 Download the zip from the [latest release](https://github.com/Krish6115/GitKitty/releases/latest), unzip it, open `chrome://extensions`, turn on Developer mode and choose **Load unpacked**. You can also press `Alt+K` (`MacCtrl+K` on macOS) to open Kitty anytime.
 
 Architecture, local setup and self-hosting are in [kitty/README.md](kitty/README.md).
+
+## GitHub Action
+
+Give new contributors a starting point in your codebase. The Action generates a [tour like this one](https://kitty-server.vercel.app/tour/Krish6115/GitKitty) for a public repository. Anyone can read it in a browser.
+
+Save this as `.github/workflows/tour.yml` on your default branch.
+
+```yaml
+name: Repository tour
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 5 * * 1'
+
+permissions: {}
+
+jobs:
+  tour:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: Krish6115/GitKitty@main
+        id: kitty
+        with:
+          generate-tour: 'true'
+```
+
+Open **Actions → Repository tour → Run workflow**. Copy the Markdown badge from the run summary into your README once. The weekly run checks the default branch and reuses a cached tour when the files still match. The URL stays the same.
+
+The Action sends the repository owner and name to GitKitty's [hosted service](https://kitty-server.vercel.app/privacy), which reads public files to generate the tour. It needs no checkout, token or API key. Private and internal repositories are unsupported. The hosted cache can expire, so keep the schedule enabled and rerun if the page becomes unavailable.
+
+Set `generate-tour: 'false'` to check an existing page without requesting generation. Both modes verify the public page before returning `steps.kitty.outputs.tour-url` and `steps.kitty.outputs.badge`. A missing page or incomplete generation fails the step.
+
+The run summary links to the files as they appear in the tour. Use `steps.kitty.outputs.tour-sha` to get that commit in another step. It can be older than the current branch tip when GitKitty reuses a tour.
+
+The example follows `main`. To lock the Action to a reviewed version, replace `main` with its full commit SHA.
 
 ## Learning material
 

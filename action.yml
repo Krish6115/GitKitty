@@ -1,0 +1,21 @@
+name: GitKitty Repository Tour
+description: Generate a guided tour of a public GitHub repository and get a link and README badge.
+author: Krish6115
+branding:
+  icon: map
+  color: purple
+inputs:
+  generate-tour:
+    description: Request a tour of the default branch. Set to false to look up an existing tour only.
+    required: false
+    default: 'true'
+outputs:
+  tour-url:
+    description: Public GitKitty tour page
+  badge:
+    description: Markdown badge linking to the tour
+  tour-sha:
+    description: Full commit SHA linked by the published tour, which may be older than the default branch
+runs:
+  using: node24
+  main: action/index.mjs
