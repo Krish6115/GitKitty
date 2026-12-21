@@ -1,0 +1,23 @@
+name: GitKitty live tour
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 5 * * 1'
+  pull_request:
+    paths: ['.github/workflows/tour.yml']
+
+permissions: {}
+
+concurrency:
+  group: gitkitty-live-tour
+  cancel-in-progress: false
+
+jobs:
+  tour:
+    if: github.repository == 'Krish6115/GitKitty' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - name: Refresh the default branch tour
+        uses: Krish6115/GitKitty@v1.0.0
