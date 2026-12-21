@@ -1,0 +1,26 @@
+name: Repository tour action
+on:
+  pull_request:
+    paths: ['action.yml', 'action/**', '.github/workflows/action.yml']
+  push:
+    branches: [main]
+    paths: ['action.yml', 'action/**', '.github/workflows/action.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node --test action/tour.test.mjs
+      - name: Generate a live tour on request
+        if: github.event_name == 'workflow_dispatch'
+        uses: ./
