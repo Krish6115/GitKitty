@@ -8,6 +8,7 @@ Open a GitHub repo and Kitty shows you which files to read first and how they fi
 
 [Add a tour to your repository with GitHub Actions](#github-action)
 
+[![Tour this repo with GitKitty](https://img.shields.io/badge/tour%20this%20repo-GitKitty-1f883d)](https://kitty-server.vercel.app/tour/Krish6115/GitKitty)
 [![GitKitty on GitHub Marketplace](https://img.shields.io/badge/GitHub%20Marketplace-GitKitty-6f42c1?logo=github)](https://github.com/marketplace/actions/gitkitty-repository-tour)
 [![Release](https://img.shields.io/github/v/release/Krish6115/GitKitty)](https://github.com/Krish6115/GitKitty/releases/latest)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
