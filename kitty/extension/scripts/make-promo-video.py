@@ -119,7 +119,6 @@ def end_card(t, dur):
     d.rounded_rectangle([(W - w) / 2 - 40, 650, (W + w) / 2 + 40, 750], 50, fill=(35, 134, 54))
     centered(d, 664, link, f, WHITE)
     centered(d, 820, 'Repo tours  ·  Git tutor  ·  Good first issues  ·  PR check', font(34, False), GREY)
-    centered(d, 900, 'Powered by BharatCode', font(28, False), GREY)
     return img
 
 

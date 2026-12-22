@@ -16,7 +16,7 @@ function mockTour(prompt: string): string {
     why_it_matters: 'Reading the key files first gives you a map of the project before you change anything.',
   }));
   return JSON.stringify({
-    summary: `Mock tour of ${repo}. Set LLM_PROVIDER=bharatcode (or add your own key) for a real walkthrough.`,
+    summary: `Mock tour of ${repo}. Set LLM_PROVIDER=glm (or add your own key) for a real walkthrough.`,
     stack: manifests.length ? manifests.map((m) => m.split('/').pop() ?? m) : ['Unknown (mock)'],
     steps,
     how_to_run: 'Not stated in the repo (mock answer).',

@@ -4,7 +4,7 @@ import type { ChatRequest, Provider, StreamEvent } from '../../src/llm/types.js'
 export function scripted(text: string): Provider & { reqs: ChatRequest[] } {
   const reqs: ChatRequest[] = [];
   return {
-    name: 'bharatcode',
+    name: 'glm',
     reqs,
     chat: async (req) => {
       reqs.push(req);

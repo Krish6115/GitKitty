@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { loadEnv } from '../src/env.js';
 import { withRetry } from '../src/lib/retry.js';
-import { createBharatCodeProvider } from '../src/llm/BharatCodeProvider.js';
+import { createChatProvider } from '../src/llm/ChatProvider.js';
 import { KittyError } from '../src/llm/errors.js';
 import { selectProvider } from '../src/llm/index.js';
 import { createMockProvider } from '../src/llm/mock.js';
@@ -32,7 +32,7 @@ const errorRes = (status: number, body: unknown) => new Response(JSON.stringify(
 
 function make(fetchImpl: (url: string, init: RequestInit) => Promise<Response>, over: { firstTokenMs?: number; idleMs?: number; totalMsOverride?: number } = {}) {
   const sleep = vi.fn(async () => {});
-  const p = createBharatCodeProvider({
+  const p = createChatProvider({
     baseUrl: 'https://bc.test/v1',
     model: 'glm-5.3-flash',
     apiKey: 'sk-test',
@@ -55,7 +55,7 @@ describe('withRetry', () => {
   });
 });
 
-describe('BharatCodeProvider (openai SDK, fake fetch)', () => {
+describe('ChatProvider (openai SDK, fake fetch)', () => {
   it('always streams, with per-kind max_tokens and reasoning_effort, and Bearer auth', async () => {
     const bodies: Record<string, unknown>[] = [];
     const fetchImpl = vi.fn(async (_u: string, init: RequestInit) => {
@@ -136,12 +136,12 @@ describe('mock provider and selection', () => {
     expect(JSON.parse(a.text).steps.map((s: { path: string }) => s.path)).toEqual(['package.json', 'src/index.ts']);
   });
 
-  it('selects providers: BYOK > mock > server key; bharatcode without a key is a setup error', () => {
+  it('selects providers: BYOK > mock > server key; glm without a key is a setup error', () => {
     const logger = vi.fn();
     expect(selectProvider(loadEnv({}), undefined, { logger }).provider.name).toBe('mock');
-    expect(selectProvider(loadEnv({}), 'sk-user', { logger })).toMatchObject({ byok: true, provider: { name: 'bharatcode' } });
-    expect(selectProvider(loadEnv({ LLM_PROVIDER: 'bharatcode', BHARATCODE_API_KEY: 'sk' }), undefined, { logger }).provider.name).toBe('bharatcode');
-    expect(() => selectProvider(loadEnv({ LLM_PROVIDER: 'bharatcode' }), undefined)).toThrow(KittyError);
+    expect(selectProvider(loadEnv({}), 'sk-user', { logger })).toMatchObject({ byok: true, provider: { name: 'glm' } });
+    expect(selectProvider(loadEnv({ LLM_PROVIDER: 'glm', BHARATCODE_API_KEY: 'sk' }), undefined, { logger }).provider.name).toBe('glm');
+    expect(() => selectProvider(loadEnv({ LLM_PROVIDER: 'glm' }), undefined)).toThrow(KittyError);
   });
 
   it('logs one usage line per request', async () => {
@@ -163,7 +163,7 @@ describe('mock provider path parsing', () => {
   });
 });
 
-describe('waiting for the first words (live: BharatCode streams empty chunks while queued)', () => {
+describe('waiting for the first words (live: GLM streams empty chunks while queued)', () => {
   it('gives up when only empty chunks arrive before the per-request first-text limit', async () => {
     const empty = Array.from({ length: 40 }, (_, i) => (i % 2 ? 50 : delta('')));
     const { p } = make(async () => sse(empty), { firstTokenMs: 60_000, idleMs: 60_000 });

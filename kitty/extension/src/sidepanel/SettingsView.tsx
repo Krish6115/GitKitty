@@ -1,4 +1,4 @@
-// Settings: server URL, optional BharatCode key (BYOK) and GitHub token, selection button. Stored in chrome.storage.local.
+// Settings: server URL, optional model API key (BYOK) and GitHub token, selection button. Stored in chrome.storage.local.
 import { useEffect, useState } from 'preact/hooks';
 import { DEFAULT_SERVER_URL, PRIVACY_URL } from '../shared/config';
 import { getSettings, saveSettings, type Settings } from '../shared/settings';
@@ -33,7 +33,7 @@ export function SettingsView() {
     >
       <ServerCheckButton url={s.serverUrl} />
       <label>
-        BharatCode API key <span class="muted small">(optional: use your own key)</span>
+        Model API key <span class="muted small">(optional: use your own key)</span>
         <input type="password" autocomplete="off" placeholder="Uses the server's key when empty" {...field('kittyKey')} />
       </label>
       <label>

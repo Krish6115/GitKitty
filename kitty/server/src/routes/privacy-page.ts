@@ -12,7 +12,7 @@ export const PRIVACY_HTML = htmlPage(
 
   <h2>What stays in your browser</h2>
   <ul>
-    <li>Your settings, including your own BharatCode API key or GitHub token if you add one.</li>
+    <li>Your settings, including your own model API key or GitHub token if you add one.</li>
     <li>Your chat with Kitty, until you close the browser.</li>
     <li>Your learning progress: lessons, quiz results, practice and saved tours.</li>
   </ul>
@@ -32,7 +32,7 @@ export const PRIVACY_HTML = htmlPage(
   <h2>What the server does with it</h2>
   <ul>
     <li>Reads public data from GitHub's API: files, issues, pull requests and CI logs.</li>
-    <li>Sends your question and the repository or page context to a language model API, which writes the answer: Groq (<a href="https://groq.com" target="_blank" rel="noopener">groq.com</a>) first, and BharatCode (<a href="https://bharatcode.ai" target="_blank" rel="noopener">bharatcode.ai</a>) when Groq is at its limit. If you add your own BharatCode key, your requests go to BharatCode only.</li>
+    <li>Sends your question and the repository or page context to a language model API, which writes the answer: Groq (<a href="https://groq.com" target="_blank" rel="noopener">groq.com</a>) first, and the GLM provider (<a href="https://bharatcode.ai" target="_blank" rel="noopener">provider website</a>) when Groq is at its limit. If you add your own model API key, your requests go only to the GLM provider.</li>
     <li>Keeps generated repo tours and issue search results in a short-lived cache so the next request for the same repository is faster. These hold repository information, not your questions. A finished tour of a public repository can be opened by anyone at <code>/tour/owner/repo</code>; tours of private repositories are never kept.</li>
     <li>Keeps answers to general questions (the first question in a chat, asked without page or tour context) for up to 14 days, so the next person asking the same thing gets the answer at once. They are stored under a fingerprint of the question's wording, with nothing that identifies who asked.</li>
     <li>Logs how many tokens each request used, to track cost. It doesn't log questions, page text, keys or tokens.</li>

@@ -1,4 +1,4 @@
-// Live tour check: real GitHub + real BharatCode (key from kitty/server/.env, never printed).
+// Live tour check: real GitHub + real GLM (key from kitty/server/.env, never printed).
 // Usage: npm run live-tour -w server -- owner/repo [owner/repo ...] [--fixture-injection] [--show]
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -14,7 +14,7 @@ import { fakeGitHub, fixtureRepo } from '../test/fixtures/repo.js';
 
 const envPath = fileURLToPath(new URL('../.env', import.meta.url));
 if (existsSync(envPath)) process.loadEnvFile(envPath);
-const env = loadEnv({ ...process.env, LLM_PROVIDER: 'bharatcode' });
+const env = loadEnv({ ...process.env, LLM_PROVIDER: 'glm' });
 const key = env.BHARATCODE_API_KEY ?? '';
 const scrub = (s: string): string => (key ? s.split(key).join('[redacted]') : s);
 const args = process.argv.slice(2);

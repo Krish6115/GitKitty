@@ -68,7 +68,7 @@ Help developers understand GitHub repositories and learn Git while they browse g
 **Data usage:** tick these and nothing else.
 
 - Website content: the GitHub page text or selection the user asks about is sent to Kitty's server to answer the question.
-- Authentication information: only if the user adds their own BharatCode key or GitHub token, which is sent to Kitty's server with requests and not stored.
+- Authentication information: only if the user adds their own model API key or GitHub token, which is sent to Kitty's server with requests and not stored.
 
 Then confirm all three statements (not sold to third parties, not used for unrelated purposes, not used for creditworthiness or lending).
 

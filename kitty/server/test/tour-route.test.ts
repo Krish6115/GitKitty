@@ -75,7 +75,7 @@ describe('POST /tour', () => {
   });
 
   it('explains a missing server key instead of failing silently', async () => {
-    const noKey = createApp(loadEnv({ LLM_PROVIDER: 'bharatcode' }), { githubFetch: fakeGitHubFetch(f), logger: silent });
+    const noKey = createApp(loadEnv({ LLM_PROVIDER: 'glm' }), { githubFetch: fakeGitHubFetch(f), logger: silent });
     const res = await post(noKey, { owner: f.owner, repo: f.repo });
     expect(res.status).toBe(401);
     expect(await res.json()).toMatchObject({ code: 'key_required' });

@@ -63,7 +63,7 @@ describe('finding repo files', () => {
 function scripted(text: string): Provider & { reqs: ChatRequest[] } {
   const reqs: ChatRequest[] = [];
   return {
-    name: 'bharatcode', reqs,
+    name: 'glm', reqs,
     chat: async () => { throw new Error('unused'); },
     async *stream(req): AsyncGenerator<StreamEvent> {
       reqs.push(req);

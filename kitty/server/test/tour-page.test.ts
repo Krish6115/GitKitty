@@ -43,10 +43,10 @@ it('logs the service that really answered', async () => {
   const unused = async (): Promise<never> => { throw new Error('unused'); };
   const groq: Provider = { name: 'groq', chat: unused, async *stream() { throw new KittyError('rate_limited', 'x'); } };
   const backup: Provider = {
-    name: 'bharatcode', chat: unused,
-    async *stream() { yield { type: 'done', result: { text: 'a', finishReason: 'stop', truncated: false, usage: null, model: 'glm', service: 'bharatcode' } }; },
+    name: 'glm', chat: unused,
+    async *stream() { yield { type: 'done', result: { text: 'a', finishReason: 'stop', truncated: false, usage: null, model: 'glm', service: 'glm' } }; },
   };
   const seen: string[] = [];
   await withUsageLogging(withFallback(groq, backup, { until: 0 }), (e) => seen.push(e.provider)).chat({ kind: 'tutor', messages: [] });
-  expect(seen).toEqual(['bharatcode']);
+  expect(seen).toEqual(['glm']);
 });
