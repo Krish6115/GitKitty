@@ -6,9 +6,9 @@ const res = (status: number, body: unknown) => new Response(JSON.stringify(body)
 describe('checkServer', () => {
   it('accepts a Kitty /health response', async () => {
     let called = '';
-    const r = await checkServer('https://kitty.example.app', (async (u: string) => { called = u; return res(200, { ok: true, provider: 'bharatcode', version: '0.1.0' }); }) as typeof fetch);
+    const r = await checkServer('https://kitty.example.app', (async (u: string) => { called = u; return res(200, { ok: true, provider: 'glm', version: '0.1.0' }); }) as typeof fetch);
     expect(called).toBe('https://kitty.example.app/health');
-    expect(r).toMatchObject({ ok: true, provider: 'bharatcode', version: '0.1.0' });
+    expect(r).toMatchObject({ ok: true, provider: 'glm', version: '0.1.0' });
   });
 
   it('rejects bad URLs, non-Kitty servers, HTTP errors and network failures', async () => {
@@ -25,7 +25,7 @@ describe('checkServer', () => {
 
   it('labels providers in plain words', () => {
     expect(providerLabel('mock')).toMatch(/Mock/);
-    expect(providerLabel('bharatcode')).toMatch(/BharatCode/);
+    expect(providerLabel('glm')).toMatch(/GLM/);
   });
 });
 

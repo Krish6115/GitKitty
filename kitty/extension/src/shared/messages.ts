@@ -21,11 +21,11 @@ export type TourPortEvent =
 export function errorText(code: string, fallback: string): string {
   switch (code) {
     case 'subscription_required':
-      return 'This BharatCode account needs an active subscription. Check your plan, or add a different key in Kitty settings.';
+      return 'This model provider account needs an active subscription. Check your plan, or add a different key in Kitty settings.';
     case 'key_required':
-      return 'Kitty needs a BharatCode key. Add one in Kitty settings (side panel).';
+      return 'Kitty needs a model API key. Add one in Kitty settings (side panel).';
     case 'auth_failed':
-      return 'The BharatCode key was rejected. Check it in Kitty settings.';
+      return 'The model API key was rejected. Check it in Kitty settings.';
     case 'rate_limited':
       return 'Too many requests right now. Wait a minute, or add your own key in Kitty settings.';
     case 'github_rate_limited':

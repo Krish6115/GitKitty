@@ -13,7 +13,7 @@ export interface ChatRequest {
   /** Which feature is calling (used for logging and by the mock provider). */
   kind: TaskKind;
   messages: ChatMessage[];
-  /** Output cap override; defaults to CALL_BUDGETS[kind]. Includes reasoning tokens on BharatCode. */
+  /** Output cap override; defaults to CALL_BUDGETS[kind]. Includes reasoning tokens on GLM. */
   maxTokens?: number;
   /** Override; defaults to CALL_BUDGETS[kind]. */
   reasoningEffort?: ReasoningEffort;
@@ -44,7 +44,7 @@ export interface ChatResult {
 export type StreamEvent = { type: 'delta'; text: string } | { type: 'done'; result: ChatResult };
 
 export interface Provider {
-  readonly name: 'mock' | 'bharatcode' | 'groq';
+  readonly name: 'mock' | 'glm' | 'groq';
   chat(req: ChatRequest): Promise<ChatResult>;
   stream(req: ChatRequest): AsyncIterable<StreamEvent>;
 }

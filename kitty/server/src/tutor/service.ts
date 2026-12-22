@@ -37,7 +37,7 @@ export type TutorEvent =
   | { type: 'done'; usage: Usage | null; truncated: boolean; unverifiedFlags: string[]; instant?: boolean; diagnosis?: string };
 
 /** The whole answer must start within this long, retry included; the model's own limits are tighter per attempt. */
-// how long a chat answer may wait for its first words: BharatCode's free tier can queue requests for 2-3 minutes
+// how long a chat answer may wait for its first words: GLM's free tier can queue requests for 2-3 minutes
 export const TUTOR_DEADLINE_MS = 235_000;
 const FIRST_TOKEN_MS = 230_000;
 
@@ -157,7 +157,7 @@ export async function* streamTutor(deps: TutorDeps, req: TutorRequest, signal?: 
     // the model is busy or down: say so quickly, and offer the closest saved answer if there is one
     if (started || !(e instanceof KittyError) || !['timeout', 'upstream_unavailable', 'upstream_error'].includes(e.code) || signal?.aborted) throw e;
     const near = deps.faq?.closest(req.question);
-    if (!near) throw new KittyError(e.code, 'BharatCode, the AI model behind Kitty, is busy and did not answer in time.');
+    if (!near) throw new KittyError(e.code, 'The model is busy and did not answer in time.');
     yield { type: 'delta', text: `_The AI model is busy right now, so here is Kitty's saved answer to a similar question ("${near.questions[0]}"):_\n\n${near.answer}` };
     yield { type: 'done', usage: null, truncated: false, unverifiedFlags: [], instant: true };
   }

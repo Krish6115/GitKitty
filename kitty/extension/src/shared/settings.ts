@@ -3,7 +3,7 @@ import { DEFAULT_SERVER_URL, isLocalUrl } from './config';
 
 export interface Settings {
   serverUrl: string;
-  /** Optional BharatCode key (BYOK), sent as X-Kitty-Key. */
+  /** Optional model API key (BYOK), sent as X-Kitty-Key. */
   kittyKey?: string;
   /** Optional GitHub token for higher API limits, sent as X-Kitty-GitHub-Token. */
   githubToken?: string;

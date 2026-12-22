@@ -29,7 +29,7 @@ export function WelcomeView({ onDone }: { onDone: () => void }) {
 
         <h3>2. Optional</h3>
         <label>
-          Your own BharatCode API key <span class="muted small">(skip to use the server's key)</span>
+          Your own model API key <span class="muted small">(skip to use the server's key)</span>
           <input type="password" autocomplete="off" value={s.kittyKey ?? ''} onInput={set('kittyKey')} />
         </label>
         <label>

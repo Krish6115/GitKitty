@@ -1,5 +1,5 @@
 // Builds data/faq.json: each canonical question in scripts/faq-questions.json goes through the normal tutor pipeline
-// (retrieval + sources + flag check) on the real BharatCode model. Answers that fail Kitty's checks are left out.
+// (retrieval + sources + flag check) on the real GLM model. Answers that fail Kitty's checks are left out.
 // Usage: npm run build-faq -w server   (key from kitty/server/.env, never printed)
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -12,7 +12,7 @@ import { streamTutor, type TutorSource } from '../src/tutor/service.js';
 
 const envPath = fileURLToPath(new URL('../.env', import.meta.url));
 if (existsSync(envPath)) process.loadEnvFile(envPath);
-const env = loadEnv({ ...process.env, LLM_PROVIDER: 'bharatcode' });
+const env = loadEnv({ ...process.env, LLM_PROVIDER: 'glm' });
 const key = env.BHARATCODE_API_KEY ?? '';
 const scrub = (s: string): string => (key ? s.split(key).join('[redacted]') : s);
 
@@ -60,5 +60,5 @@ for (const item of list) {
   entries.push({ id: item.id, questions: item.questions, answer: answer.trim(), sources });
   console.log(`ok   ${item.id} (${answer.length} chars, ${sources.length} sources)`);
 }
-writeFileSync(outPath, `${JSON.stringify({ generatedAt: new Date().toISOString(), model: env.BHARATCODE_MODEL, entries }, null, 2)}\n`);
+writeFileSync(outPath, `${JSON.stringify({ generatedAt: new Date().toISOString(), model: env.GLM_MODEL, entries }, null, 2)}\n`);
 console.log(`\n${entries.length}/${list.length} answers written to data/faq.json, ${tokens} tokens`);

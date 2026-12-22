@@ -1,4 +1,4 @@
-// OpenAI-compatible provider (BharatCode, Groq) via the openai SDK. Every call streams, so first-token / idle / total
+// OpenAI-compatible provider (GLM, Groq) via the openai SDK. Every call streams, so first-token / idle / total
 // timeouts always apply.
 import OpenAI, { APIConnectionError, APIConnectionTimeoutError, APIError, APIUserAbortError } from 'openai';
 import { withRetry, type Sleep } from '../lib/retry.js';
@@ -8,7 +8,7 @@ import type { ChatRequest, ChatResult, Provider, ReasoningEffort, StreamEvent, U
 import { recordModelWait } from './queue-meter.js';
 import { createWatchdog } from './watchdog.js';
 
-export interface BharatCodeConfig {
+export interface ChatConfig {
   baseUrl: string;
   model: string;
   apiKey: string;
@@ -20,14 +20,14 @@ export interface BharatCodeConfig {
   retryDelaysMs?: number[];
   /** Tests: override the per-kind total cap. */
   totalMsOverride?: number;
-  /** Which service this is (names it in errors and usage logs). Default BharatCode. */
-  service?: 'bharatcode' | 'groq';
+  /** Which service this is (names it in errors and usage logs). Default GLM. */
+  service?: 'glm' | 'groq';
   /** How to send Kitty's reasoning effort to this model; `undefined` leaves the parameter out. Default: as is. */
   effort?: (effort: ReasoningEffort) => string | undefined;
 }
 
 /** Map SDK / network errors to typed Kitty errors. Only 503 and connection failures are retried. */
-export function mapError(e: unknown, label = 'BharatCode'): KittyError {
+export function mapError(e: unknown, label = 'GLM'): KittyError {
   if (e instanceof KittyError) return e;
   if (e instanceof APIUserAbortError || e instanceof APIConnectionTimeoutError) return toKittyError(Object.assign(new Error('aborted'), { name: 'TimeoutError' }));
   if (e instanceof APIError) {
@@ -49,9 +49,9 @@ export function mapError(e: unknown, label = 'BharatCode'): KittyError {
 const toUsage = (u: OpenAI.CompletionUsage | null | undefined): Usage | null =>
   u ? { promptTokens: u.prompt_tokens, completionTokens: u.completion_tokens, totalTokens: u.total_tokens } : null;
 
-export function createBharatCodeProvider(cfg: BharatCodeConfig): Provider {
-  const service = cfg.service ?? 'bharatcode';
-  const label = service === 'groq' ? 'Groq' : 'BharatCode';
+export function createChatProvider(cfg: ChatConfig): Provider {
+  const service = cfg.service ?? 'glm';
+  const label = service === 'groq' ? 'Groq' : 'GLM';
   const client = new OpenAI({
     apiKey: cfg.apiKey,
     baseURL: cfg.baseUrl,
@@ -108,7 +108,7 @@ export function createBharatCodeProvider(cfg: BharatCodeConfig): Provider {
       for await (const chunk of s) {
         const choice = chunk.choices[0];
         const d = choice?.delta as { content?: string | null; reasoning_content?: string | null; reasoning?: string | null } | undefined;
-        // BharatCode sends empty chunks while a request waits in its queue; only real output (answer text or reasoning)
+        // GLM sends empty chunks while a request waits in its queue; only real output (answer text or reasoning)
         // ends the wait for the first words and starts the idle timer
         if (d?.content || d?.reasoning_content || d?.reasoning || choice?.finish_reason || chunk.usage) wd.activity();
         model = chunk.model || model;

@@ -1,9 +1,9 @@
-// Per-feature output caps, reasoning effort and time limits. The totals leave room for BharatCode's queue (up to
+// Per-feature output caps, reasoning effort and time limits. The totals leave room for GLM's queue (up to
 // ~3 minutes on the free tier, measured 2026-11-22) and stay under Vercel's 300 s function limit.
 import type { ReasoningEffort, TaskKind } from './types.js';
 
 export interface CallBudget {
-  /** Output cap; on BharatCode this includes reasoning tokens. */
+  /** Output cap; on GLM this includes reasoning tokens. */
   maxTokens: number;
   /** `undefined` = don't send the parameter (model default). */
   reasoningEffort: ReasoningEffort | undefined;

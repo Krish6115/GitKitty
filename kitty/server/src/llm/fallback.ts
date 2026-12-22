@@ -1,5 +1,5 @@
-// Groq first, BharatCode when Groq can't answer. Groq is fast but its free plan allows few tokens per minute and per
-// day; BharatCode has a big daily budget but queues requests for minutes. A request moves to the backup only if the
+// Groq first, GLM when Groq can't answer. Groq is fast but its free plan allows few tokens per minute and per
+// day; GLM has a big daily budget but queues requests for minutes. A request moves to the backup only if the
 // first service failed before writing any text, so an answer is never mixed from two models.
 import { KittyError } from './errors.js';
 import type { Provider, StreamEvent } from './types.js';

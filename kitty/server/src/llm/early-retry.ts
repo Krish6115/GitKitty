@@ -1,5 +1,5 @@
 // Stream with one retry when the provider drops the connection before any text was produced (seen live occasionally).
-// A timeout is not retried: it means the request sat in BharatCode's queue, and a retry would start again at the back.
+// A timeout is not retried: it means the request sat in GLM's queue, and a retry would start again at the back.
 // With `deadline` (epoch ms) the retry only happens if there is still time, and it may only wait for the time that is left.
 import { KittyError } from './errors.js';
 import type { ChatRequest, Provider, StreamEvent } from './types.js';

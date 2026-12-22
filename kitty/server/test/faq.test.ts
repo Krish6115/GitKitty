@@ -64,7 +64,7 @@ describe('instant answers', () => {
 
 describe('when the model is slow or busy', () => {
   const stalled = (): import('../src/llm/types.js').Provider => ({
-    name: 'bharatcode',
+    name: 'glm',
     chat: async () => { throw new Error('unused'); },
     // eslint-disable-next-line require-yield
     async *stream() {

@@ -18,7 +18,7 @@ function scripted(replies: string[]): Provider & { requests: ChatRequest[] } {
   const requests: ChatRequest[] = [];
   const result = (text: string): ChatResult => ({ text, finishReason: 'stop', truncated: false, usage: { promptTokens: 100, completionTokens: 50, totalTokens: 150 }, model: 'scripted' });
   return {
-    name: 'bharatcode',
+    name: 'glm',
     requests,
     chat: async (req) => (requests.push(req), result(replies[requests.length - 1] ?? '')),
     async *stream(req): AsyncGenerator<StreamEvent> {
@@ -175,7 +175,7 @@ describe('small repos and dropped streams (from live checks)', () => {
     const { KittyError } = await import('../src/llm/errors.js');
     let n = 0;
     const flaky: Provider = {
-      name: 'bharatcode',
+      name: 'glm',
       chat: async () => { throw new Error('unused'); },
       async *stream(): AsyncGenerator<StreamEvent> {
         if (n++ === 0) throw new KittyError('upstream_error', 'stream dropped');

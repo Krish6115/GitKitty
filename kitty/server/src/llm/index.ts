@@ -1,7 +1,7 @@
 // Picks the provider for a request and wraps it with usage logging.
 import type { Env } from '../env.js';
 import { consoleUsageLogger, usageEntry, type UsageLogger } from '../lib/usage-log.js';
-import { createBharatCodeProvider } from './BharatCodeProvider.js';
+import { createChatProvider } from './ChatProvider.js';
 import { KittyError } from './errors.js';
 import { withFallback } from './fallback.js';
 import { createMockProvider } from './mock.js';
@@ -13,16 +13,16 @@ export interface ProviderDeps {
 }
 
 /**
- * A user-supplied key (X-Kitty-Key) always means BharatCode with that key.
- * Otherwise LLM_PROVIDER decides; "bharatcode" without a server key is a setup error the UI can explain.
- * With GROQ_API_KEY set, the server's requests go to Groq first and to BharatCode when Groq can't answer.
+ * A user-supplied key (X-Kitty-Key) always means GLM with that key.
+ * Otherwise LLM_PROVIDER decides; "glm" without a server key is a setup error the UI can explain.
+ * With GROQ_API_KEY set, the server's requests go to Groq first and to GLM when Groq can't answer.
  */
 export function selectProvider(env: Env, userKey: string | undefined, deps: ProviderDeps = {}): { provider: Provider; byok: boolean } {
   const key = userKey?.trim();
   const make = (apiKey: string): Provider =>
-    createBharatCodeProvider({
-      baseUrl: env.BHARATCODE_BASE_URL,
-      model: env.BHARATCODE_MODEL,
+    createChatProvider({
+      baseUrl: env.GLM_BASE_URL,
+      model: env.GLM_MODEL,
       apiKey,
       firstTokenMs: env.LLM_FIRST_TOKEN_MS,
       idleMs: env.LLM_IDLE_MS,
@@ -32,13 +32,13 @@ export function selectProvider(env: Env, userKey: string | undefined, deps: Prov
   if (key) provider = make(key);
   else if (env.LLM_PROVIDER === 'mock') provider = createMockProvider(env.MOCK_DELAY_MS);
   else if (env.BHARATCODE_API_KEY) provider = env.GROQ_API_KEY ? withFallback(groq(env, env.GROQ_API_KEY, deps), make(env.BHARATCODE_API_KEY)) : make(env.BHARATCODE_API_KEY);
-  else throw new KittyError('key_required', 'This Kitty server has no BharatCode key. Add your own key in Kitty settings.');
+  else throw new KittyError('key_required', 'This Kitty server has no model API key. Add your own key in Kitty settings.');
   return { provider: withUsageLogging(provider, deps.logger ?? consoleUsageLogger), byok: Boolean(key) };
 }
 
-/** Groq: fast, but small free limits, so it gives up quickly and BharatCode takes over. */
+/** Groq: fast, but small free limits, so it gives up quickly and GLM takes over. */
 function groq(env: Env, apiKey: string, deps: ProviderDeps): Provider {
-  return createBharatCodeProvider({
+  return createChatProvider({
     service: 'groq',
     baseUrl: env.GROQ_BASE_URL,
     model: env.GROQ_MODEL,

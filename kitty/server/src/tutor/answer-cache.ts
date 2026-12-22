@@ -1,5 +1,5 @@
 // Answers to general Git questions, kept so the next person who asks the same thing gets the answer at once instead of
-// waiting in BharatCode's queue. Only a chat's first question, asked without page or tour context, is kept, under a
+// waiting in GLM's queue. Only a chat's first question, asked without page or tour context, is kept, under a
 // fingerprint of its wording (and the answer level), so nothing ties an answer to the person who asked.
 import { createHash } from 'node:crypto';
 import { z } from 'zod';

@@ -1,19 +1,19 @@
 import { z } from 'zod';
 
 export const EnvSchema = z.object({
-  LLM_PROVIDER: z.enum(['mock', 'bharatcode']).default('mock'),
+  LLM_PROVIDER: z.enum(['mock', 'glm']).default('mock'),
   PORT: z.coerce.number().int().positive().default(8787),
-  BHARATCODE_BASE_URL: z.url().default('https://bharatcode.ai/api/model/v1'),
-  BHARATCODE_MODEL: z.string().min(1).default('glm-5.3-flash'),
+  GLM_BASE_URL: z.url().default('https://bharatcode.ai/api/model/v1'),
+  GLM_MODEL: z.string().min(1).default('glm-5.3-flash'),
   BHARATCODE_API_KEY: z.string().optional(),
-  // optional: Groq answers first (fast, small free limits) and BharatCode takes over when Groq can't
+  // optional: Groq answers first (fast, small free limits) and GLM takes over when Groq can't
   GROQ_API_KEY: z.string().optional(),
   GROQ_BASE_URL: z.url().default('https://api.groq.com/openai/v1'),
   // a preview model on Groq; if Groq retires it, set GROQ_MODEL=llama-3.3-70b-versatile
   GROQ_MODEL: z.string().min(1).default('qwen/qwen3.8-27b'),
   GITHUB_TOKEN: z.string().optional(),
   RATE_LIMIT_PER_MIN: z.coerce.number().int().positive().default(20),
-  // BharatCode's free tier can keep a request in its queue for 2-3 minutes before the first words
+  // GLM's free tier can keep a request in its queue for 2-3 minutes before the first words
   LLM_FIRST_TOKEN_MS: z.coerce.number().int().positive().default(230_000),
   LLM_IDLE_MS: z.coerce.number().int().positive().default(30_000),
   TOUR_CACHE_TTL_MIN: z.coerce.number().int().positive().default(360),
@@ -34,7 +34,13 @@ export type Env = z.infer<typeof EnvSchema>;
 /** Parse and validate environment variables. Empty strings count as unset. */
 export function loadEnv(source: Record<string, string | undefined> = process.env): Env {
   const cleaned = Object.fromEntries(Object.entries(source).filter(([, v]) => v !== ''));
-  const result = EnvSchema.safeParse(cleaned);
+  // Accept existing deployments while new configurations use the GLM names.
+  if (cleaned.LLM_PROVIDER === 'bharatcode') cleaned.LLM_PROVIDER = 'glm';
+  const result = EnvSchema.safeParse({
+    ...cleaned,
+    GLM_BASE_URL: cleaned.GLM_BASE_URL ?? cleaned.BHARATCODE_BASE_URL,
+    GLM_MODEL: cleaned.GLM_MODEL ?? cleaned.BHARATCODE_MODEL,
+  });
   if (!result.success) {
     throw new Error(`Invalid environment:\n${z.prettifyError(result.error)}`);
   }

@@ -30,4 +30,4 @@ export async function checkServer(url: string, fetchImpl: typeof fetch = fetch, 
 
 /** Plain-language label for the server's model provider. */
 export const providerLabel = (p: string): string =>
-  p === 'bharatcode' ? 'BharatCode model (live answers)' : p === 'mock' ? 'Mock model (canned answers for testing)' : p;
+  p === 'glm' ? 'GLM (live answers)' : p === 'mock' ? 'Mock model (canned answers for testing)' : p;

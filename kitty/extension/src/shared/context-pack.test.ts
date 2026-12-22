@@ -16,7 +16,7 @@ const result = (over: Partial<TourResult['tour']> = {}, issue?: TourResult['meta
     ],
     ...over,
   },
-  meta: { owner: 'honojs', repo: 'hono', sha: SHA, partial: false, cached: false, provider: 'bharatcode', repaired: false, droppedSteps: [], unreadableFiles: 0, ...(issue ? { issue } : {}) },
+  meta: { owner: 'honojs', repo: 'hono', sha: SHA, partial: false, cached: false, provider: 'glm', repaired: false, droppedSteps: [], unreadableFiles: 0, ...(issue ? { issue } : {}) },
 });
 
 describe('context pack', () => {

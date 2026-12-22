@@ -1,9 +1,9 @@
-// One real BharatCode call to check the key and endpoint. Usage: npm run smoke -w server [-- --stream]
+// One real GLM call to check the key and endpoint. Usage: npm run smoke -w server [-- --stream]
 // Reads kitty/server/.env. Never prints the key.
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { loadEnv } from '../src/env.js';
-import { createBharatCodeProvider } from '../src/llm/BharatCodeProvider.js';
+import { createChatProvider } from '../src/llm/ChatProvider.js';
 import { KittyError } from '../src/llm/errors.js';
 
 const envPath = fileURLToPath(new URL('../.env', import.meta.url));
@@ -21,10 +21,10 @@ if (!key || /PASTE|YOUR_KEY|placeholder/i.test(key)) {
 const scrub = (s: string): string => s.split(key).join('[redacted]');
 const useStream = process.argv.includes('--stream');
 
-console.log(`endpoint: ${env.BHARATCODE_BASE_URL}  model: ${env.BHARATCODE_MODEL}  key: set  mode: ${useStream ? 'stream (deltas)' : 'chat'}`);
-const provider = createBharatCodeProvider({
-  baseUrl: env.BHARATCODE_BASE_URL,
-  model: env.BHARATCODE_MODEL,
+console.log(`endpoint: ${env.GLM_BASE_URL}  model: ${env.GLM_MODEL}  key: set  mode: ${useStream ? 'stream (deltas)' : 'chat'}`);
+const provider = createChatProvider({
+  baseUrl: env.GLM_BASE_URL,
+  model: env.GLM_MODEL,
   apiKey: key,
   firstTokenMs: env.LLM_FIRST_TOKEN_MS,
   idleMs: env.LLM_IDLE_MS,
