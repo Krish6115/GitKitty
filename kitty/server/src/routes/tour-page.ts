@@ -10,6 +10,7 @@ const paragraph = (text: string): string => `<p style="white-space:pre-wrap">${e
 
 export function tourPage({ tour, meta }: TourResult): string {
   const name = `${meta.owner}/${meta.repo}`;
+  const { unreadableFiles } = meta;
   const repoUrl = `https://github.com/${encodeURIComponent(meta.owner)}/${encodeURIComponent(meta.repo)}`;
   const fileUrl = (path: string): string => esc(`${repoUrl}/blob/${encodeURIComponent(meta.sha)}/${path.split('/').map(encodeURIComponent).join('/')}`);
   const steps = tour.steps
@@ -24,6 +25,8 @@ export function tourPage({ tour, meta }: TourResult): string {
   ${INSTALL}
   <a class="btn ghost" href="${esc(repoUrl)}">View on GitHub</a>
   <h2>The tour</h2>
+  ${meta.partial ? paragraph('GitHub returned only part of the repository’s file list, so Kitty could not consider every file for this tour.') : ''}
+  ${unreadableFiles > 0 ? paragraph(`Kitty could not read ${unreadableFiles} ${unreadableFiles === 1 ? 'file' : 'files'} selected for this tour.`) : ''}
   <ol class="steps">${steps}</ol>
   <h2>How to run it</h2>${paragraph(tour.how_to_run)}
   <h2>How to contribute</h2>${paragraph(tour.how_to_contribute)}
