@@ -8,8 +8,8 @@ export interface ButtonHint {
   match: RegExp;
   title: string;
   what: string;
-  /** Equivalent Git commands, or an empty list for actions that only exist on GitHub. */
-  git: string[];
+  /** Git commands and comments, or an empty list when Git has no equivalent. */
+  git: (`git ${string}` | `# ${string}`)[];
   risk: Risk;
   note?: string;
 }
@@ -59,9 +59,9 @@ export const BUTTON_HINTS: ButtonHint[] = [
     what: 'Opens GitHub\'s editor to fix the conflicts between this branch and the base, then commits a merge.',
     git: ['git fetch origin', 'git merge origin/main', '# edit the files, remove the <<<<<<< ======= >>>>>>> markers', 'git add <files>', 'git commit', 'git push'], risk: 'safe',
     note: 'For anything more than a few lines, resolving locally is easier: you can run the tests before pushing.' },
-  { id: 'compare-pr', match: /^compare & pull request$|^create pull request$/i, title: 'Pull request',
-    what: 'Asks the maintainers to merge your branch. No Git command runs: it compares two branches on GitHub.',
-    git: ['git push -u origin <branch>     # the branch must be on GitHub first', 'gh pr create                    # the same from the GitHub CLI'], risk: 'safe' },
+  { id: 'compare-pr', match: /^compare & pull request$|^create pull request$/i, title: 'Create pull request',
+    what: 'Asks others to review your changes and merge them into another branch.',
+    git: [], risk: 'safe' },
   { id: 'ready-for-review', match: /^ready for review$/i, title: 'Ready for review',
     what: 'Marks this draft pull request as ready for feedback and requests reviews from any code owners.',
     git: [], risk: 'safe' },

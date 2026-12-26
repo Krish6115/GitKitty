@@ -139,6 +139,7 @@ describe('GitHub button hints', () => {
   });
 
   it.each([
+    ['Create pull request', 'compare-pr'],
     ['Ready for review', 'ready-for-review'],
     ['Convert to draft', 'convert-to-draft'],
     ['Close pull request', 'close-pr'],
@@ -148,6 +149,11 @@ describe('GitHub button hints', () => {
   ])('explains "%s" without suggesting a Git command', async (title, id) => {
     const { hintFor } = await import('./github-buttons');
     expect(hintFor(title)).toMatchObject({ id, title, git: [], risk: 'safe' });
+  });
+
+  it('uses the same hint for both pull request creation buttons', async () => {
+    const { hintFor } = await import('./github-buttons');
+    expect(hintFor('Compare & pull request')).toBe(hintFor('Create pull request'));
   });
 
   it('recognizes the all-jobs option without matching a single job', async () => {

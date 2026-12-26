@@ -1,9 +1,10 @@
 // Hover a GitHub button to see what it does, its risk and any equivalent Git commands.
 // Can be turned off in Settings.
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { hintFor, type ButtonHint } from '../shared/github-buttons';
 import { getSettings } from '../shared/settings';
 import { Icon } from '../shared/Icon';
+import { bubblePosition, type Rect } from './selection';
 
 const RISK: Record<ButtonHint['risk'], { label: string; cls: string }> = {
   safe: { label: 'Safe', cls: 'risk-safe' },
@@ -20,9 +21,33 @@ function buttonAt(target: EventTarget | null): { el: Element; text: string } | n
   return { el, text };
 }
 
+/** Keep the entire dropdown clear, including its trigger when the hint flips above it. */
+export function hintBounds(button: Element): Rect {
+  const menu = button.closest('[role="menu"]');
+  const rect = (menu ?? button).getBoundingClientRect();
+  const trigger = menu?.closest('details[open]')?.querySelector(':scope > summary')?.getBoundingClientRect();
+  if (!trigger) return rect;
+  return {
+    left: rect.left, right: rect.right,
+    top: Math.min(rect.top, trigger.top), bottom: Math.max(rect.bottom, trigger.bottom),
+  };
+}
+
 export function ButtonHints() {
   const [enabled, setEnabled] = useState(true);
-  const [shown, setShown] = useState<{ hint: ButtonHint; top: number; left: number } | null>(null);
+  const [shown, setShown] = useState<{ hint: ButtonHint; rect: Rect } | null>(null);
+  const tooltip = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    const el = tooltip.current;
+    if (!shown || !el) return;
+    const { width, height } = el.getBoundingClientRect();
+    const vp = { width: window.innerWidth, height: window.innerHeight };
+    const { top, left } = bubblePosition(shown.rect, vp, { w: width, h: height });
+    el.style.top = `${Math.round(top)}px`;
+    el.style.left = `${Math.round(left)}px`;
+  }, [shown]);
+
   useEffect(() => {
     void getSettings().then((s) => setEnabled(s.explainButtons !== false));
     const onStorage = (c: Record<string, chrome.storage.StorageChange>, area: string): void => {
@@ -46,11 +71,7 @@ export function ButtonHints() {
       // Other picker options can be branch names such as "fork" or "revert".
       if (!hint || (b.el.getAttribute('role') === 'option' && hint.id !== 'create-branch')) return setShown(null);
       timer = window.setTimeout(() => {
-        const r = b.el.getBoundingClientRect();
-        const width = 340;
-        const left = Math.max(8, Math.min(window.innerWidth - width - 8, r.left));
-        const below = r.bottom + 8 + 260 < window.innerHeight;
-        setShown({ hint, left, top: below ? r.bottom + 8 : Math.max(8, r.top - 268) });
+        setShown({ hint, rect: hintBounds(b.el) });
       }, DELAY_MS);
     };
     const hide = (): void => {
@@ -75,7 +96,7 @@ export function ButtonHints() {
   if (!shown) return null;
   const { hint } = shown;
   return (
-    <div class="bubble button-hint" data-kitty="button-hint" role="tooltip" style={{ top: `${Math.round(shown.top)}px`, left: `${Math.round(shown.left)}px` }}>
+    <div ref={tooltip} class="bubble button-hint" data-kitty="button-hint" role="tooltip">
       <div class="meta">
         <span class="hint-title">
           <Icon name="info" />
