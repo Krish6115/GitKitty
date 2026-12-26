@@ -26,6 +26,13 @@ describe('pathFromUrl / stepUrl', () => {
     expect(pathFromUrl(url, { owner: 'Krish6115', repo: 'GitKitty' }, SHA)).toBe(path);
   });
 
+  it('encodes spaces and # so the whole path stays in the link', () => {
+    const path = 'docs/C# notes/getting started.md';
+    const url = stepUrl(ref, SHA, path);
+    expect(url).toBe(`https://github.com/honojs/hono/blob/${SHA}/docs/C%23%20notes/getting%20started.md`);
+    expect(pathFromUrl(url, ref, SHA)).toBe(path);
+  });
+
   it('only matches file pages at the tour commit (or its short sha)', () => {
     expect(pathFromUrl(`https://github.com/honojs/hono/blob/${SHA.slice(0, 7)}/src/index.ts`, ref, SHA)).toBe('src/index.ts');
     expect(pathFromUrl('https://github.com/honojs/hono/blob/main/src/index.ts', ref, SHA)).toBeNull();

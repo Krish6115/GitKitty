@@ -32,7 +32,8 @@ export const css = `
   .badge { background: #dafbe1; color: #1a7f37; border: 1px solid var(--accent); border-radius: 8px; padding: 4px 8px; font-size: 12px; }
   .stack { display: flex; flex-wrap: wrap; gap: 4px; } .stack span { border: 1px solid var(--line); border-radius: 999px; padding: 0 8px; font-size: 12px; }
   .steps { padding-left: 20px; margin: 0; } .steps li { margin: 4px 0; }
-  .steps li { display: flex; gap: 6px; align-items: center; }
+  .steps li { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .steps .step-link { flex-basis: 100%; } .steps .step-link input { width: 100%; box-sizing: border-box; font: inherit; }
   .steps button.step { all: unset; cursor: pointer; display: flex; flex-direction: column; padding: 4px 6px; border-radius: 6px; flex: 1; min-width: 0; }
   .steps button.ask-step { all: unset; cursor: pointer; font-size: 12px; padding: 2px 8px; border: 1px solid var(--line); border-radius: 6px; color: var(--fg); }
   .steps button.ask-step:hover { border-color: var(--accent-hover); color: var(--accent-hover); }

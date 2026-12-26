@@ -20,6 +20,32 @@ export async function openStep(state: TourState, i: number): Promise<void> {
   if (tab?.id !== undefined && step) await chrome.tabs.update(tab.id, { url: stepUrl(next, next.sha, step.path) });
 }
 
+/** Copy a link to a step's file at the tour's commit. If the clipboard is blocked, show the link to copy by hand. */
+function StepLink({ state, path }: { state: TourState; path: string }) {
+  const [result, setResult] = useState<'copied' | 'failed' | null>(null);
+  const url = stepUrl(state, state.sha, path);
+  const copy = async (): Promise<void> => {
+    try {
+      await navigator.clipboard.writeText(url);
+      setResult('copied');
+      setTimeout(() => setResult(null), 1500);
+    } catch {
+      setResult('failed');
+    }
+  };
+  return (
+    <>
+      <button class="ask-step ghost" title="Copy a link to this version of the file" data-kitty="copy-step-link" onClick={() => void copy()}>{result === 'copied' ? 'Copied' : 'Copy link'}</button>
+      {result === 'failed' && (
+        <label class="step-link small">
+          Couldn't copy. Copy this link yourself:
+          <input readOnly value={url} onFocus={(e) => e.currentTarget.select()} />
+        </label>
+      )}
+    </>
+  );
+}
+
 /** Copy or download the tour as a brief for an AI assistant. */
 function ContextPack({ state }: { state: TourState }) {
   const [copied, setCopied] = useState(false);
@@ -110,6 +136,7 @@ export function TourPanel({ state, onAsk }: { state: TourState; onAsk: (index: n
               <code>{s.path}</code>
             </button>
             <button class="ask-step ghost" title="Ask about this step" onClick={() => onAsk(i)}>Ask</button>
+            <StepLink state={state} path={s.path} />
           </li>
         ))}
       </ol>
