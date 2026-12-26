@@ -137,6 +137,16 @@ describe('GitHub button hints', () => {
     expect(hintFor('Code')).toBeUndefined();
     expect(new Set(BUTTON_HINTS.map((h) => h.id)).size).toBe(BUTTON_HINTS.length);
   });
+
+  it.each([
+    ['Ready for review', 'ready-for-review'],
+    ['Convert to draft', 'convert-to-draft'],
+    ['Close pull request', 'close-pr'],
+    ['Reopen pull request', 'reopen-pr'],
+  ])('explains "%s" without suggesting a Git command', async (title, id) => {
+    const { hintFor } = await import('./github-buttons');
+    expect(hintFor(title)).toMatchObject({ id, title, git: [], risk: 'safe' });
+  });
 });
 
 describe('button text cleanup', () => {

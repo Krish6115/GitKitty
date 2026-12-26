@@ -1,5 +1,5 @@
-// Hover a GitHub button that runs Git for you (Sync fork, Squash and merge, Update branch…) and Kitty shows what it
-// does in Git terms, with a risk label. Can be turned off in Settings.
+// Hover a GitHub button to see what it does, its risk and any equivalent Git commands.
+// Can be turned off in Settings.
 import { useEffect, useState } from 'preact/hooks';
 import { hintFor, type ButtonHint } from '../shared/github-buttons';
 import { getSettings } from '../shared/settings';
@@ -80,8 +80,17 @@ export function ButtonHints() {
         <span class={`risk ${RISK[hint.risk].cls}`}>{RISK[hint.risk].label}</span>
       </div>
       <p>{hint.what}</p>
-      <p class="small"><strong>In Git terms:</strong></p>
-      <pre><code>{hint.git.join('\n')}</code></pre>
+      {hint.git.length > 0 ? (
+        <>
+          <p class="small"><strong>In Git terms:</strong></p>
+          <pre><code>{hint.git.join('\n')}</code></pre>
+        </>
+      ) : (
+        <span class="github-only">
+          <Icon name="mark-github" size={14} />
+          <span>No Git command for this action</span>
+        </span>
+      )}
       {hint.note && <p class="hint">{hint.note}</p>}
     </div>
   );

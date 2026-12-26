@@ -8,7 +8,7 @@ export interface ButtonHint {
   match: RegExp;
   title: string;
   what: string;
-  /** The Git commands this click is roughly equivalent to. */
+  /** Equivalent Git commands, or an empty list for actions that only exist on GitHub. */
   git: string[];
   risk: Risk;
   note?: string;
@@ -58,6 +58,18 @@ export const BUTTON_HINTS: ButtonHint[] = [
   { id: 'compare-pr', match: /^compare & pull request$|^create pull request$/i, title: 'Pull request',
     what: 'Asks the maintainers to merge your branch. No Git command runs: it compares two branches on GitHub.',
     git: ['git push -u origin <branch>     # the branch must be on GitHub first', 'gh pr create                    # the same from the GitHub CLI'], risk: 'safe' },
+  { id: 'ready-for-review', match: /^ready for review$/i, title: 'Ready for review',
+    what: 'Marks this draft pull request as ready for feedback and requests reviews from any code owners.',
+    git: [], risk: 'safe' },
+  { id: 'convert-to-draft', match: /^convert to draft$/i, title: 'Convert to draft',
+    what: 'Marks this pull request as a work in progress. No one can merge it until you mark it ready for review again.',
+    git: [], risk: 'safe' },
+  { id: 'close-pr', match: /^close pull request$/i, title: 'Close pull request',
+    what: 'Closes this pull request without merging it. Your branch and commits stay intact.',
+    git: [], risk: 'safe' },
+  { id: 'reopen-pr', match: /^reopen pull request$/i, title: 'Reopen pull request',
+    what: 'Opens this pull request again so review can continue with the same comments and history.',
+    git: [], risk: 'safe' },
   { id: 'fork', match: /^fork$/i, title: 'Fork',
     what: 'Makes your own copy of this repository on GitHub, so you can push branches and open pull requests.',
     git: ['git clone https://github.com/YOU/repo.git', 'git remote add upstream https://github.com/OWNER/repo.git'], risk: 'safe' },
