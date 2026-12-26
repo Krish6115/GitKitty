@@ -50,6 +50,43 @@ describe('git simulator', () => {
   });
 });
 
+describe('git branch delete', () => {
+  const commit = ['edit', 'git add .', 'git commit -m x'];
+  const diverged = () => play(emptyState(), ...commit, 'git switch -c feature', ...commit, 'git switch main', ...commit).state;
+
+  it('-d refuses an unmerged branch and leaves the state unchanged', () => {
+    const s = diverged();
+    const r = run(s, 'git branch -d feature');
+    expect(r.error).toBe(true);
+    expect(r.output).toBe("error: the branch 'feature' is not fully merged\nIf you are sure you want to delete it, run 'git branch -D feature'.");
+    expect(r.state).toEqual(s);
+  });
+
+  it('-d refuses from a detached HEAD that cannot reach the tip', () => {
+    expect(play(diverged(), 'git checkout c1', 'git branch -d feature')).toMatchObject({ error: true });
+  });
+
+  it('-d deletes a merged branch, or one whose tip is HEAD', () => {
+    const merged = play(diverged(), 'git merge feature', 'git branch -d feature');
+    expect(merged).toMatchObject({ output: 'Deleted branch feature.', risk: 'safe' });
+    expect(merged.state.branches.feature).toBeUndefined();
+    expect(play(emptyState(), ...commit, 'git branch same', 'git branch -d same').state.branches.same).toBeUndefined();
+  });
+
+  it.each(['-D', '-d -f', '-d --force'])('%s deletes an unmerged branch with a warning label', (flags) => {
+    const r = run(diverged(), `git branch ${flags} feature`);
+    expect(r.risk).toBe('can_lose_work');
+    expect(r.state.branches.feature).toBeUndefined();
+  });
+
+  it.each(['-d', '-D'])('%s refuses the checked-out branch', (flag) => {
+    const s = diverged();
+    const r = run(s, `git branch ${flag} main`);
+    expect(r).toMatchObject({ error: true, output: "error: Cannot delete branch 'main' checked out." });
+    expect(r.state).toEqual(s);
+  });
+});
+
 describe('practice scenarios can be solved', () => {
   const solutions: Record<string, string[]> = {
     'undo-commit': ['git reset --soft HEAD~1'],

@@ -153,8 +153,11 @@ export function run(prev: SimState, line: string): RunResult {
         const name = args[0] ?? '';
         if (!s.branches[name]) return fail(s, `error: branch '${name}' not found.`);
         if (name === headBranch(s)) return fail(s, `error: Cannot delete branch '${name}' checked out.`);
+        const forced = flags.some((f) => ['-D', '-f', '--force'].includes(f));
+        const head = headId(s);
+        if (!forced && !(head && isAncestor(s, s.branches[name] as string, head))) return fail(s, `error: the branch '${name}' is not fully merged\nIf you are sure you want to delete it, run 'git branch -D ${name}'.`);
         delete s.branches[name];
-        return { state: s, output: `Deleted branch ${name}.`, risk: flags.includes('-D') ? 'can_lose_work' : 'safe' };
+        return { state: s, output: `Deleted branch ${name}.`, risk: forced ? 'can_lose_work' : 'safe' };
       }
       if (!args[0]) return { state: s, output: Object.keys(s.branches).map((b) => `${b === headBranch(s) ? '* ' : '  '}${b}`).join('\n'), risk: 'safe' };
       if (s.branches[args[0]]) return fail(s, `fatal: a branch named '${args[0]}' already exists.`);
