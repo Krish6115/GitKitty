@@ -14,7 +14,7 @@ const DELAY_MS = 600;
 
 /** The button-like element under the pointer and its visible text. */
 function buttonAt(target: EventTarget | null): { el: Element; text: string } | null {
-  const el = target instanceof Element ? target.closest('button, summary, a[role="button"], a[class*="btn"], a[class*="Button"], input[type="submit"]') : null;
+  const el = target instanceof Element ? target.closest('button, summary, a[role="button"], a[class*="btn"], a[class*="Button"], input[type="submit"], [role="menuitem"], [role="option"]') : null;
   if (!el || el.closest('#kitty-root')) return null;
   const text = el instanceof HTMLInputElement ? el.value : (el.textContent ?? '');
   return { el, text };
@@ -43,7 +43,8 @@ export function ButtonHints() {
       clearTimeout(timer);
       if (!b) return;
       const hint = hintFor(b.text, location.href);
-      if (!hint) return setShown(null);
+      // Other picker options can be branch names such as "fork" or "revert".
+      if (!hint || (b.el.getAttribute('role') === 'option' && hint.id !== 'create-branch')) return setShown(null);
       timer = window.setTimeout(() => {
         const r = b.el.getBoundingClientRect();
         const width = 340;
@@ -76,7 +77,10 @@ export function ButtonHints() {
   return (
     <div class="bubble button-hint" data-kitty="button-hint" role="tooltip" style={{ top: `${Math.round(shown.top)}px`, left: `${Math.round(shown.left)}px` }}>
       <div class="meta">
-        <span class="hint-title"><Icon name="info" /> What “{hint.title}” does</span>
+        <span class="hint-title">
+          <Icon name="info" />
+          <span>What “{hint.title}” does</span>
+        </span>
         <span class={`risk ${RISK[hint.risk].cls}`}>{RISK[hint.risk].label}</span>
       </div>
       <p>{hint.what}</p>

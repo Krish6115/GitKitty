@@ -45,6 +45,10 @@ export const BUTTON_HINTS: ButtonHint[] = [
   { id: 'revert-pr', match: /^revert$/i, title: 'Revert',
     what: 'Opens a new pull request that undoes this merged pull request, without rewriting history.',
     git: ['git switch -c revert-123 main', 'git revert -m 1 <merge-commit>', 'git push -u origin revert-123'], risk: 'safe' },
+  { id: 'create-branch', match: /^create (?:new )?branch$/i, title: 'Create branch',
+    what: 'Creates a branch on GitHub at the same commit as the branch you selected.',
+    git: ['git switch -c <branch>', 'git push -u origin <branch>'], risk: 'safe',
+    note: 'Start on the source branch and replace <branch> with the new name.' },
   { id: 'delete-branch', match: /^delete branch$/i, title: 'Delete branch',
     what: 'Deletes the branch on GitHub. Merged work is safe on the base branch, and GitHub shows a Restore branch button.',
     git: ['git push origin --delete <branch>', 'git branch -d <branch>        # your local copy is not deleted for you'], risk: 'safe' },
@@ -70,6 +74,12 @@ export const BUTTON_HINTS: ButtonHint[] = [
   { id: 'reopen-pr', match: /^reopen pull request$/i, title: 'Reopen pull request',
     what: 'Opens this pull request again so review can continue with the same comments and history.',
     git: [], risk: 'safe' },
+  { id: 'rerun-jobs', match: /^re-run (?:all )?jobs$/i, title: 'Re-run jobs',
+    what: 'Lets you run jobs again on the same commit. Try this if a temporary outage interrupted the workflow.',
+    git: [], risk: 'safe' },
+  { id: 'rerun-failed-jobs', match: /^re-run failed jobs$/i, title: 'Re-run failed jobs',
+    what: 'Retries failed jobs and any jobs that depend on them. This saves time when only part of the workflow failed.',
+    git: [], risk: 'safe' },
   { id: 'fork', match: /^fork$/i, title: 'Fork',
     what: 'Makes your own copy of this repository on GitHub, so you can push branches and open pull requests.',
     git: ['git clone https://github.com/YOU/repo.git', 'git remote add upstream https://github.com/OWNER/repo.git'], risk: 'safe' },
@@ -82,7 +92,8 @@ export const BUTTON_HINTS: ButtonHint[] = [
 export const norm = (s: string): string => s.replace(/\(?\d[\d.,]*[km]?\)?/gi, ' ').replace(/\s+/g, ' ').trim();
 /** The hint for a button's text, if Kitty knows it. "Update branch" means Sync fork outside pull request pages. */
 export const hintFor = (text: string, href = ''): ButtonHint | undefined => {
-  const t = norm(text);
+  // The branch picker appends the new branch name, which can exceed the label length limit.
+  const t = norm(text).replace(/^(create branch):.*$/i, '$1');
   if (!t || t.length > 40) return undefined;
   if (/^update branch$/i.test(t) && !/\/pull\/\d+/.test(href)) return BUTTON_HINTS.find((h) => h.id === 'sync-fork');
   return BUTTON_HINTS.find((h) => h.match.test(t));

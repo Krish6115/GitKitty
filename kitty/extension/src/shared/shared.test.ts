@@ -143,9 +143,29 @@ describe('GitHub button hints', () => {
     ['Convert to draft', 'convert-to-draft'],
     ['Close pull request', 'close-pr'],
     ['Reopen pull request', 'reopen-pr'],
+    ['Re-run jobs', 'rerun-jobs'],
+    ['Re-run failed jobs', 'rerun-failed-jobs'],
   ])('explains "%s" without suggesting a Git command', async (title, id) => {
     const { hintFor } = await import('./github-buttons');
     expect(hintFor(title)).toMatchObject({ id, title, git: [], risk: 'safe' });
+  });
+
+  it('recognizes the all-jobs option without matching a single job', async () => {
+    const { hintFor } = await import('./github-buttons');
+    expect(hintFor('Re-run all jobs')?.id).toBe('rerun-jobs');
+    expect(hintFor('Re-run job')).toBeUndefined();
+  });
+
+  it('explains branch creation even when the picker includes a long branch name', async () => {
+    const { hintFor } = await import('./github-buttons');
+    const hint = hintFor('Create branch');
+    expect(hint).toMatchObject({
+      id: 'create-branch', risk: 'safe',
+      git: ['git switch -c <branch>', 'git push -u origin <branch>'],
+    });
+    expect(hintFor('Create branch: feature/14-explain-more-github-buttons from main')).toBe(hint);
+    expect(hintFor('Create new branch')).toBe(hint);
+    expect(hintFor('Create branch protection rule')).toBeUndefined();
   });
 });
 
