@@ -51,3 +51,30 @@ export function buildChatMarkdown(
 
   return `${sections.join('\n\n').trim()}\n`;
 }
+
+interface ChatExportTurn {
+  question: Extract<ChatMessage, { role: 'user' }>;
+  answer: Extract<ChatMessage, { role: 'assistant' }>;
+  selected: boolean;
+}
+
+/** Pair adjacent messages by position. The same question may have different answers. */
+export function chatExportTurns(messages: readonly ChatMessage[]): ChatExportTurn[] {
+  const turns: ChatExportTurn[] = [];
+  for (const [i, question] of messages.entries()) {
+    const answer = messages[i + 1];
+    if (question.role === 'user' && answer?.role === 'assistant') {
+      turns.push({ question, answer, selected: answer.status === 'done' });
+    }
+  }
+  return turns;
+}
+
+export function toggleChatTurn(turns: readonly ChatExportTurn[], index: number): ChatExportTurn[] {
+  return turns.map((turn, i) => i === index ? { ...turn, selected: !turn.selected } : turn);
+}
+
+export function selectedChatMarkdown(turns: readonly ChatExportTurn[]): string {
+  const messages = turns.flatMap(({ question, answer, selected }) => selected ? [question, answer] : []);
+  return messages.length ? buildChatMarkdown(messages) : '';
+}

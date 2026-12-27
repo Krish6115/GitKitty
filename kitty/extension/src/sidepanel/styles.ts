@@ -83,6 +83,20 @@ export const css = `
   .chip { display: block; margin: 6px 0; background: transparent !important; color: var(--fg) !important; text-align: left; }
   .page-bar { display: flex; align-items: center; gap: 6px; font-size: 12px; padding: 6px 2px; border-top: 1px solid var(--line); cursor: pointer; }
   .page-bar strong { word-break: break-all; }
+  .chat-export { width: min(440px, 100% - 24px); max-height: calc(100dvh - 24px); padding: 14px; color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; }
+  .chat-export[open] { display: flex; flex-direction: column; gap: 8px; }
+  .chat-export::backdrop { background: rgb(0 0 0 / 0.4); }
+  .chat-export header { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 4px; }
+  .chat-export h2 { margin: 0; }
+  .export-turns { min-height: 4em; overflow-y: auto; border: 1px solid var(--line); border-radius: 6px; }
+  .export-turns label { display: flex; gap: 8px; align-items: flex-start; padding: 8px; cursor: pointer; overflow-wrap: anywhere; }
+  .export-turns label + label { border-top: 1px solid var(--line); }
+  .export-turns label:hover { background: var(--panel); }
+  .export-turns input { margin: 4px 0; accent-color: var(--accent); }
+  .export-snippet { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .chat-export summary { cursor: pointer; font-weight: 600; }
+  .chat-export pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 28dvh; overflow: auto; background: var(--panel); border-radius: 6px; padding: 8px; margin: 6px 0 0; }
+  .chat-export .row { justify-content: flex-end; }
   .composer { position: sticky; bottom: 0; background: var(--bg); padding-top: 6px; border-top: 1px solid var(--line); }
   .composer textarea, .settings input { width: 100%; font: inherit; color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; }
   .composer textarea { resize: vertical; }

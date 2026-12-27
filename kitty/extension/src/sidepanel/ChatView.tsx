@@ -4,13 +4,13 @@ import { ApiError, postJson, postStream } from '../shared/api';
 import { wantsToGo, type KittyAction } from '../shared/actions';
 import type { BeginnerIssues } from '../shared/contribute';
 import { CHAT_KEY, toHistory, trimChat, type ChatMessage, type ChatSource } from '../shared/chat';
-import { buildChatMarkdown } from '../shared/chat-export';
 import { CHAT_DRAFT_KEY, errorText } from '../shared/messages';
 import { recordHelp } from '../shared/star-prompt';
 import { pageLabel, READ_PAGE_KEY, type PageContext } from '../shared/page-context';
 import { CHAT_FOCUS_KEY, TOUR_STATE_KEY, tourContext, type ChatFocus, type TourState } from '../shared/tour';
 import { TourPanel } from './TourView';
 import { AssistantMessage } from './AssistantMessage';
+import { ChatExportDialog } from './ChatExportDialog';
 import { activePageContext, runOnPage } from './chat-helpers';
 import { noteQuestion, PathSummary } from './LearningPath';
 import { getSettings, tutorLevel } from '../shared/settings';
@@ -23,6 +23,7 @@ const IS_MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPod|iPad/i.test(
 export function ChatView() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState('');
+  const [exporting, setExporting] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
   const endRef = useRef<HTMLDivElement | null>(null);
   const [readPage, setReadPage] = useState(true);
@@ -167,10 +168,7 @@ export function ChatView() {
     }
   }
 
-  function downloadChat(): void {
-    if (messages.length === 0) return;
-
-    const markdown = buildChatMarkdown(messages);
+  function downloadChat(markdown: string): void {
     const blob = new Blob([markdown], {
       type: 'text/markdown;charset=utf-8',
     });
@@ -248,14 +246,18 @@ export function ChatView() {
             type="button"
             class="ghost"
             disabled={messages.length === 0}
-            onClick={downloadChat}
-            title="Download this conversation as Markdown"
+            aria-haspopup="dialog"
+            onClick={() => setExporting(true)}
+            title="Choose which questions and answers to download as Markdown"
           >
             Download chat
           </button>
         </div>
         <p class="tip">Tip: press {shortcut} to open Kitty. If it doesn't work, set one at <code>chrome://extensions/shortcuts</code>.</p>
       </form>
+      {exporting && (
+        <ChatExportDialog messages={messages} onDownload={downloadChat} onClose={() => setExporting(false)} />
+      )}
     </section>
   );
 }
