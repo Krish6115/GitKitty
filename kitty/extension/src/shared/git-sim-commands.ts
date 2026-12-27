@@ -14,6 +14,7 @@ export const PRACTICE_HELP = [
   'edit                        make a change to a file (so there is something to commit)',
   'git status | git log | git reflog',
   'git add .   git commit -m "msg"   git commit --amend',
+  'git restore --staged .      unstage all changes and keep your edits',
   'git branch <name>   git branch -d <name>   git switch <name>   git switch -c <name>   git checkout <ref>',
   'git merge <branch>   git rebase <branch>   git cherry-pick <ref>   git revert <ref>',
   'git reset --soft|--mixed|--hard <ref>     refs: HEAD~1, HEAD@{2}, main, origin/main, c3',
@@ -144,6 +145,15 @@ export function run(prev: SimState, line: string): RunResult {
       s.staged += s.working;
       s.working = 0;
       return { state: s, output: s.staged ? `Staged ${s.staged} change(s).` : 'Nothing to add.', risk: 'safe' };
+    case 'restore': {
+      if (rest.length !== 2 || rest[0] !== '--staged' || rest[1] !== '.') {
+        return fail(s, 'Practice only supports "git restore --staged ." to unstage all changes, not individual paths.');
+      }
+      const count = s.staged;
+      s.working += count;
+      s.staged = 0;
+      return { state: s, output: count ? `Unstaged ${count} change(s). Your edits are still in the working tree.` : 'Nothing to unstage.', risk: 'safe' };
+    }
     case 'commit': {
       const m = rest.indexOf('-m');
       return commit(s, m >= 0 ? rest[m + 1] ?? '' : '', flags.includes('--amend'));

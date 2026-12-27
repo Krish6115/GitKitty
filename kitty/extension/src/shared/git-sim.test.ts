@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { emptyState, resolve, type SimState } from './git-sim';
-import { run, tokenize, type RunResult } from './git-sim-commands';
+import { PRACTICE_HELP, run, tokenize, type RunResult } from './git-sim-commands';
 import { lostCommits, scenarioById, SCENARIOS } from './practice-scenarios';
 
 const play = (s: SimState, ...lines: string[]) => {
@@ -21,6 +21,27 @@ describe('git simulator', () => {
     expect(resolve(r.state, 'HEAD^')).toBe('c1');
     expect(resolve(r.state, 'HEAD@{1}')).toBe('c1');
     expect(tokenize('git commit -m "two words"')).toEqual(['git', 'commit', '-m', 'two words']);
+  });
+
+  it('unstages all changes without losing later edits or moving HEAD', () => {
+    const base = play(emptyState(), 'edit', 'git add .', 'git commit -m "first"', 'git branch topic').state;
+    const mixed = play(base, 'edit', 'git add .', 'edit').state;
+    const result = run(mixed, 'git restore --staged .');
+    expect(result.risk).toBe('safe');
+    expect(result.state).toEqual({ ...base, working: 2 });
+    expect(run(result.state, 'git status').output).toContain('Staged: 0 · Not staged: 2');
+    expect(PRACTICE_HELP).toContain('git restore --staged .');
+  });
+
+  it('explains an empty index and rejects unsupported restore arguments without changing state', () => {
+    const edited = run(emptyState(), 'edit').state;
+    expect(run(edited, 'git restore --staged .')).toMatchObject({ state: edited, risk: 'safe', output: 'Nothing to unstage.' });
+    const staged = run(edited, 'git add .').state;
+    for (const args of ['.', '--staged', '--staged file.txt', '--staged . other', '--staged --worktree .']) {
+      expect(run(staged, `git restore ${args}`)).toMatchObject({
+        state: staged, error: true, output: expect.stringContaining('git restore --staged .'),
+      });
+    }
   });
 
   it('refuses to commit with nothing staged and explains why', () => {
