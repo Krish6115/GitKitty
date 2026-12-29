@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { emptyState, resolve, type SimState } from './git-sim';
+import { emptyState, linear, resolve, type SimState } from './git-sim';
 import { PRACTICE_HELP, run, tokenize, type RunResult } from './git-sim-commands';
 import { lostCommits, scenarioById, SCENARIOS } from './practice-scenarios';
 
@@ -68,6 +68,40 @@ describe('git simulator', () => {
   it('does not simulate unknown commands', () => {
     expect(run(emptyState(), 'git bisect start')).toMatchObject({ error: true });
     expect(run(emptyState(), 'rm -rf /')).toMatchObject({ error: true });
+  });
+});
+
+describe('branch start points', () => {
+  const commands = ['git branch', 'git switch -c', 'git checkout -b'];
+
+  it.each(commands)('%s uses the requested commit and only moves HEAD when switching', (cmd) => {
+    const base = linear(['first', 'second', 'third']);
+    const result = run(base, `${cmd} old HEAD~1`);
+    expect(result.risk).toBe('safe');
+    expect(result.state.branches).toEqual({ main: 'c3', old: 'c2' });
+    if (cmd === 'git branch') {
+      expect(result.state.head).toEqual(base.head);
+      expect(result.state.reflog).toEqual(base.reflog);
+    } else {
+      expect(result.state.head).toEqual({ branch: 'old' });
+      expect(result.state.reflog[0]?.id).toBe('c2');
+      expect(run(result.state, 'git log').output).toBe('c2 second\nc1 first');
+    }
+  });
+
+  it.each(commands)('%s leaves the repository alone when the start point is invalid', (cmd) => {
+    const base = linear(['first']);
+    for (const ref of ['missing-ref', 'HEAD~2', '""', '--missing', 'constructor', 'HEAD c1']) {
+      const result = run(base, `${cmd} old ${ref}`);
+      expect(result.error).toBe(true);
+      expect(result.state).toEqual(base);
+    }
+  });
+
+  it.each(commands)('%s defaults to HEAD only when it resolves', (cmd) => {
+    const base = linear(['first', 'second']);
+    expect(run(base, `${cmd} topic`).state.branches.topic).toBe('c2');
+    expect(run(emptyState(), `${cmd} topic`)).toMatchObject({ error: true, state: emptyState() });
   });
 });
 

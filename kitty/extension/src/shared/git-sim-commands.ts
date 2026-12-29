@@ -15,7 +15,8 @@ export const PRACTICE_HELP = [
   'git status | git log | git reflog',
   'git add .   git commit -m "msg"   git commit --amend',
   'git restore --staged .      unstage all changes and keep your edits',
-  'git branch <name>   git branch -d <name>   git switch <name>   git switch -c <name>   git checkout <ref>',
+  'git branch <name> [<start>]   git branch -d <name>   git switch <name>   git checkout <ref>',
+  'git switch -c <name> [<start>]   git checkout -b <name> [<start>]',
   'git merge <branch>   git rebase <branch>   git cherry-pick <ref>   git revert <ref>',
   'git reset --soft|--mixed|--hard <ref>     refs: HEAD~1, HEAD@{2}, main, origin/main, c3',
   'git stash   git stash pop   git push [--force | --force-with-lease]   git pull [--rebase]   git fetch',
@@ -121,6 +122,21 @@ function push(s: SimState, flags: string[]): RunResult {
   return fail(s, ` ! [rejected] ${b} -> ${b} (non-fast-forward)\nThe remote has commits you don't have. Integrate them first: git pull --rebase (or git pull), then push.`);
 }
 
+function createBranch(s: SimState, args: string[], switchTo: boolean): RunResult {
+  const [name, start = 'HEAD'] = args;
+  if (!name) return fail(s, 'fatal: a branch name is required.');
+  if (args.length > 2) return fail(s, 'fatal: too many arguments.');
+  if (s.branches[name]) return fail(s, `fatal: a branch named '${name}' already exists.`);
+  const id = resolve(s, start);
+  if (!id || !Object.hasOwn(s.commits, id)) return fail(s, `fatal: not a valid start point: '${start}'`);
+
+  s.branches[name] = id;
+  if (!switchTo) return { state: s, output: `Created branch ${name}.`, risk: 'safe' };
+  s.head = { branch: name };
+  s.reflog.unshift({ id, action: `checkout: moving to ${name}` });
+  return { state: s, output: `Switched to a new branch '${name}'`, risk: 'safe' };
+}
+
 export function run(prev: SimState, line: string): RunResult {
   const s = clone(prev);
   const t = tokenize(line.trim());
@@ -170,20 +186,16 @@ export function run(prev: SimState, line: string): RunResult {
         return { state: s, output: `Deleted branch ${name}.`, risk: forced ? 'can_lose_work' : 'safe' };
       }
       if (!args[0]) return { state: s, output: Object.keys(s.branches).map((b) => `${b === headBranch(s) ? '* ' : '  '}${b}`).join('\n'), risk: 'safe' };
-      if (s.branches[args[0]]) return fail(s, `fatal: a branch named '${args[0]}' already exists.`);
-      s.branches[args[0]] = resolve(s, args[1] ?? 'HEAD') ?? (headId(s) as string);
-      return { state: s, output: `Created branch ${args[0]}.`, risk: 'safe' };
+      if (flags.length) return fail(s, `error: unknown option '${flags[0]}'`);
+      return createBranch(s, args, false);
     case 'switch':
     case 'checkout': {
       const create = flags.includes('-c') || flags.includes('-b');
-      const name = args[0] ?? '';
       if (create) {
-        if (s.branches[name]) return fail(s, `fatal: a branch named '${name}' already exists.`);
-        s.branches[name] = headId(s) as string;
-        s.head = { branch: name };
-        s.reflog.unshift({ id: headId(s) as string, action: `checkout: moving to ${name}` });
-        return { state: s, output: `Switched to a new branch '${name}'`, risk: 'safe' };
+        if (flags.length > 1) return fail(s, 'error: expected one branch creation option.');
+        return createBranch(s, args, true);
       }
+      const name = args[0] ?? '';
       if (s.branches[name]) {
         s.head = { branch: name };
         s.reflog.unshift({ id: s.branches[name] as string, action: `checkout: moving to ${name}` });
