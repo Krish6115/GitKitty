@@ -34,6 +34,47 @@ describe('GET /tour/:owner/:repo', () => {
     expect(html).not.toContain('could not read');
   });
 
+  it('links the exact snapshot while keeping the latest-repository button distinct', async () => {
+    const res = await appWithTour({ partial: false, unreadableFiles: 0 }).request('/tour/acme/web');
+    expect(res.status).toBe(200);
+    const html = await res.text();
+    expect(html).toContain(`href="https://github.com/Acme/web/tree/${'a'.repeat(40)}"`);
+    expect(html).toContain('commit aaaaaaa (browse this snapshot)');
+    expect(html).toContain('href="https://github.com/Acme/web">View on GitHub</a>');
+    expect(html).toContain(`/blob/${'a'.repeat(40)}/a%20b/%22x%22.js`);
+    expect(html).not.toContain('<script>');
+  });
+
+  it('uses the older revision of a reused cached tour for both snapshot and file links', async () => {
+    const res = await appWithTour({ partial: false, unreadableFiles: 0, sha: 'b'.repeat(40), basedOn: 'a'.repeat(40) }).request('/tour/acme/web');
+    expect(res.status).toBe(200);
+    const html = await res.text();
+    expect(html).toContain(`href="https://github.com/Acme/web/tree/${'a'.repeat(40)}"`);
+    expect(html).toContain(`/blob/${'a'.repeat(40)}/a%20b/%22x%22.js`);
+    expect(html).toContain('commit aaaaaaa (browse this snapshot)');
+    expect(html).not.toContain(`tree/${'b'.repeat(40)}`);
+    expect(html).not.toContain(`blob/${'b'.repeat(40)}`);
+  });
+
+  it('falls back to the tour SHA when a cached tour has an invalid older revision', async () => {
+    const res = await appWithTour({ partial: false, unreadableFiles: 0, sha: 'b'.repeat(40), basedOn: 'not-a-sha' }).request('/tour/acme/web');
+    expect(res.status).toBe(200);
+    const html = await res.text();
+    expect(html).toContain(`href="https://github.com/Acme/web/tree/${'b'.repeat(40)}"`);
+    expect(html).toContain(`/blob/${'b'.repeat(40)}/a%20b/%22x%22.js`);
+  });
+
+  it('avoids broken snapshot and file links for invalid stored SHA metadata', async () => {
+    const res = await appWithTour({ partial: false, unreadableFiles: 0, sha: 'bad"><script>alert(1)</script>' }).request('/tour/acme/web');
+    expect(res.status).toBe(200);
+    const html = await res.text();
+    expect(html).not.toContain('<script>');
+    expect(html).not.toContain('/tree/');
+    expect(html).not.toContain('/blob/bad');
+    expect(html).toContain('bad&quot;&gt;&lt;s');
+    expect(html).toContain('href="https://github.com/Acme/web">View on GitHub</a>');
+  });
+
   it('explains a truncated file list without implying any reads failed', async () => {
     const res = await appWithTour({ partial: true, unreadableFiles: 0 }).request('/tour/acme/web');
     const html = await res.text();

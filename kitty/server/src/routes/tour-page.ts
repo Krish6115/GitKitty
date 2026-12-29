@@ -7,14 +7,24 @@ const esc = (s: string): string => s.replace(/[&<>"']/g, (c) => ESCAPES[c] ?? c)
 
 const INSTALL = '<a class="btn" href="/">Get Kitty for your browser</a>';
 const paragraph = (text: string): string => `<p style="white-space:pre-wrap">${esc(text)}</p>`;
+/** Cached metadata is outside input: only a full GitHub SHA can make a tree/blob link that resolves. */
+const validRevision = (value: string | undefined): string | undefined =>
+  typeof value === 'string' && /^[a-f0-9]{40}$/i.test(value) ? value : undefined;
 
 export function tourPage({ tour, meta }: TourResult): string {
   const name = `${meta.owner}/${meta.repo}`;
   const { unreadableFiles } = meta;
   const repoUrl = `https://github.com/${encodeURIComponent(meta.owner)}/${encodeURIComponent(meta.repo)}`;
-  const fileUrl = (path: string): string => esc(`${repoUrl}/blob/${encodeURIComponent(meta.sha)}/${path.split('/').map(encodeURIComponent).join('/')}`);
+  // A reused cached tour explains basedOn (the older commit), not the newer sha it was served for.
+  const revision = validRevision(meta.basedOn) ?? validRevision(meta.sha);
+  const snapshotUrl = revision ? esc(`${repoUrl}/tree/${encodeURIComponent(revision)}`) : undefined;
+  const shortSha = typeof meta.sha === 'string' ? meta.sha.slice(0, 7) : '';
+  const commitLink = snapshotUrl && revision
+    ? `<a href="${snapshotUrl}">commit ${esc(revision.slice(0, 7))} (browse this snapshot)</a>`
+    : `commit ${esc(shortSha)}`;
+  const fileUrl = (path: string): string => esc(`${repoUrl}/blob/${encodeURIComponent(revision ?? '')}/${path.split('/').map(encodeURIComponent).join('/')}`);
   const steps = tour.steps
-    .map((s) => `<li><h3><a href="${fileUrl(s.path)}">${esc(s.title)}</a></h3><code>${esc(s.path)}</code>${paragraph(s.what)}<p><strong>Why it matters:</strong> ${esc(s.why_it_matters)}</p></li>`)
+    .map((s) => `<li><h3>${revision ? `<a href="${fileUrl(s.path)}">${esc(s.title)}</a>` : esc(s.title)}</h3><code>${esc(s.path)}</code>${paragraph(s.what)}<p><strong>Why it matters:</strong> ${esc(s.why_it_matters)}</p></li>`)
     .join('\n');
   return htmlPage(
     esc(`Tour of ${name} | GitKitty`),
@@ -30,7 +40,7 @@ export function tourPage({ tour, meta }: TourResult): string {
   <ol class="steps">${steps}</ol>
   <h2>How to run it</h2>${paragraph(tour.how_to_run)}
   <h2>How to contribute</h2>${paragraph(tour.how_to_contribute)}
-  <footer>Written by a language model from commit ${esc(meta.sha.slice(0, 7))}; check the code before relying on it. <a href="/privacy">Privacy policy</a></footer>`,
+  <footer>Written by a language model from ${commitLink}; check the code before relying on it. <a href="/privacy">Privacy policy</a></footer>`,
   );
 }
 
