@@ -221,6 +221,67 @@ describe('detaching HEAD', () => {
   });
 });
 
+describe('git branch -m', () => {
+  it('renames only the current branch and commits on top of its original tip', () => {
+    const base = play(linear(['one', 'two']), 'git branch topic HEAD~1', 'edit', 'git add .').state;
+    const renamed = run(base, 'git branch -m release/v1');
+    expect(renamed.error).toBeFalsy();
+    expect(renamed.state.branches).toEqual({ 'release/v1': 'c2', topic: 'c1' });
+    expect(renamed.state.head).toEqual({ branch: 'release/v1' });
+    expect(renamed.state.remote).toEqual({ main: 'c2' });
+    expect(renamed.state.seen).toEqual(base.seen);
+    expect(renamed.state.reflog[0]).toEqual({ id: 'c2', action: 'Branch: renamed refs/heads/main to refs/heads/release/v1' });
+    expect(PRACTICE_HELP).toContain('git branch -m <new-name>');
+    const next = run(renamed.state, 'git commit -m "three"');
+    expect(next.state.branches).toEqual({ 'release/v1': 'c3', topic: 'c1' });
+    expect(next.state.commits.c3?.parents).toEqual(['c2']);
+    expect(next.state.remote).toEqual(base.remote);
+  });
+
+  it('renames an unborn branch without inventing a commit', () => {
+    const renamed = run(emptyState(), 'git branch -m first');
+    expect(renamed.state).toEqual({ ...emptyState(), head: { branch: 'first' } });
+    const next = play(renamed.state, 'edit', 'git add .', 'git commit -m "initial"');
+    expect(next.state.branches).toEqual({ first: 'c1' });
+  });
+
+  it('keeps the original branch when the name cannot be used as a branch ref', () => {
+    const s = linear(['one']);
+    for (const name of ['HEAD', 'bad..name', 'bad.', 'bad//name', 'bad.lock', '"two words"', 'constructor']) {
+      const result = run(s, `git branch -m ${name}`);
+      expect(result.error).toBe(true);
+      expect(result.state).toEqual(s);
+    }
+  });
+
+  it.each([['topic', 'topic'], ['topic', 'topic/v1'], ['topic/v1', 'topic']])(
+    'leaves both branches alone when %s conflicts with %s', (existing, target) => {
+      const base = run(linear(['one', 'two']), `git branch ${existing} HEAD~1`).state;
+      const result = run(base, `git branch -m ${target}`);
+      expect(result.error).toBe(true);
+      expect(result.state).toEqual(base);
+    },
+  );
+
+  it('refuses a detached HEAD', () => {
+    const detached = run(linear(['one']), 'git switch --detach main').state;
+    const result = run(detached, 'git branch -m renamed');
+    expect(result.error).toBe(true);
+    expect(result.output).toContain('detached');
+    expect(result.state).toEqual(detached);
+  });
+
+  it.each(['-m', '-m ""', '-m main new', '-M new', '--move new', '-m -D topic', 'topic -m new', '-mfoo', '--move=foo'])(
+    'rejects unsupported forms without creating or deleting a branch: git branch %s', (args) => {
+      const base = run(linear(['one']), 'git branch topic').state;
+      const result = run(base, `git branch ${args}`);
+      expect(result.error).toBe(true);
+      expect(result.state).toEqual(base);
+      expect(result.output).toContain('git branch -m');
+    },
+  );
+});
+
 describe('git branch delete', () => {
   const commit = ['edit', 'git add .', 'git commit -m x'];
   const diverged = () => play(emptyState(), ...commit, 'git switch -c feature', ...commit, 'git switch main', ...commit).state;

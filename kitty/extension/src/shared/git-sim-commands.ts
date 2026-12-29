@@ -15,7 +15,8 @@ export const PRACTICE_HELP = [
   'git status | git log | git reflog',
   'git add .   git commit -m "msg"   git commit --amend',
   'git restore --staged .      unstage all changes and keep your edits',
-  'git branch <name> [<start>]   git branch -d <name>   git switch <name>   git checkout <ref>',
+  'git branch <name> [<start>]   git branch -m <new-name>   git branch -d <name>',
+  'git switch <name>   git checkout <ref>',
   'git switch -c <name> [<start>]   git checkout -b <name> [<start>]',
   'git merge <branch>   git rebase <branch>   git cherry-pick <ref>   git revert <ref>',
   'git reset --soft|--mixed|--hard <ref>     refs: HEAD~1, HEAD@{2}, main, origin/main, c3',
@@ -150,6 +151,28 @@ function createBranch(s: SimState, args: string[], switchTo: boolean): RunResult
   return { state: s, output: `Switched to a new branch '${name}'`, risk: 'safe' };
 }
 
+function renameBranch(s: SimState, rest: string[]): RunResult {
+  const [flag, name] = rest;
+  if (flag !== '-m' || rest.length !== 2 || !name || name.startsWith('-')) {
+    return fail(s, 'Practice only supports "git branch -m <new-name>" to rename the current branch.');
+  }
+  const current = headBranch(s);
+  if (!current) return fail(s, 'fatal: cannot rename a branch while HEAD is detached.');
+  if (s.branches[name]) return fail(s, `fatal: a branch named '${name}' already exists.`);
+  const conflict = Object.keys(s.branches).find((b) => b !== current && (name.startsWith(b + '/') || b.startsWith(name + '/')));
+  if (conflict) return fail(s, `fatal: '${name}' conflicts with branch '${conflict}'.`);
+  if (name === 'HEAD' || !/^[\w./-]+$/.test(name) || name.includes('..') || name.endsWith('.') ||
+      name.split('/').some((part) => !part || part.startsWith('.') || part.endsWith('.lock'))) {
+    return fail(s, `fatal: '${name}' is not a valid branch name in Practice.`);
+  }
+
+  const id = headId(s);
+  delete s.branches[current];
+  s.head = { branch: name };
+  if (id) moveHead(s, id, `Branch: renamed refs/heads/${current} to refs/heads/${name}`);
+  return { state: s, output: `Renamed branch '${current}' to '${name}'.`, risk: 'safe' };
+}
+
 export function run(prev: SimState, line: string): RunResult {
   const s = clone(prev);
   const t = tokenize(line.trim());
@@ -188,6 +211,7 @@ export function run(prev: SimState, line: string): RunResult {
       return commit(s, m >= 0 ? rest[m + 1] ?? '' : '', flags.includes('--amend'));
     }
     case 'branch':
+      if (flags.some((f) => /^(-[mM]|--move(=|$))/.test(f))) return renameBranch(s, rest);
       if (flags.includes('-d') || flags.includes('-D')) {
         const name = args[0] ?? '';
         if (!s.branches[name]) return fail(s, `error: branch '${name}' not found.`);
