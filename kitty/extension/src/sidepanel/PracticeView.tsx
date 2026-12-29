@@ -21,6 +21,12 @@ interface Line {
   risk?: Risk;
 }
 
+// The state a scenario starts from. A leftover draft in the input is part of it: starting or restarting an
+// exercise must not leave an old command waiting to be submitted in the new one.
+export function freshPracticeState(next: Scenario) {
+  return { sc: next, state: next.setup(), lines: [] as Line[], input: '', solved: false, showHint: false, past: [] as SimState[] };
+}
+
 export function PracticeView({ scenarioId, onDone }: { scenarioId?: string; onDone?: (id: string) => void }) {
   const [sc, setSc] = useState<Scenario>(() => scenarioById(scenarioId ?? '') ?? (SCENARIOS[0] as Scenario));
   const [state, setState] = useState<SimState>(() => sc.setup());
@@ -32,12 +38,14 @@ export function PracticeView({ scenarioId, onDone }: { scenarioId?: string; onDo
   const logRef = useRef<HTMLDivElement | null>(null);
 
   const start = (next: Scenario): void => {
-    setSc(next);
-    setState(next.setup());
-    setLines([]);
-    setSolved(false);
-    setShowHint(false);
-    setPast([]);
+    const f = freshPracticeState(next);
+    setSc(f.sc);
+    setState(f.state);
+    setLines(f.lines);
+    setInput(f.input);
+    setSolved(f.solved);
+    setShowHint(f.showHint);
+    setPast(f.past);
   };
   useEffect(() => {
     const next = scenarioById(scenarioId ?? '');
