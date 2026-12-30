@@ -35,6 +35,10 @@ export function PracticeView({ scenarioId, onDone }: { scenarioId?: string; onDo
   const [solved, setSolved] = useState(false);
   const [showHint, setShowHint] = useState(false);
   const [past, setPast] = useState<SimState[]>([]);
+  const [commands, setCommands] = useState<string[]>([]);
+  const [offset, setOffset] = useState(0);
+  // Keep the draft in input while browsing. Editing a recalled command starts a new draft.
+  const command = commands[commands.length - offset] ?? input;
   const logRef = useRef<HTMLDivElement | null>(null);
 
   const start = (next: Scenario): void => {
@@ -43,6 +47,8 @@ export function PracticeView({ scenarioId, onDone }: { scenarioId?: string; onDo
     setState(f.state);
     setLines(f.lines);
     setInput(f.input);
+    setCommands([]);
+    setOffset(0);
     setSolved(f.solved);
     setShowHint(f.showHint);
     setPast(f.past);
@@ -56,6 +62,8 @@ export function PracticeView({ scenarioId, onDone }: { scenarioId?: string; onDo
   const submit = (cmd: string): void => {
     const c = cmd.trim();
     if (!c) return;
+    setCommands((prev) => prev.at(-1) === c ? prev : [...prev, c]);
+    setOffset(0);
     setInput('');
     if (c === 'help') return setLines((l) => [...l, { cmd: c, out: PRACTICE_HELP }]);
     if (c === 'clear') return setLines([]);
@@ -101,9 +109,20 @@ export function PracticeView({ scenarioId, onDone }: { scenarioId?: string; onDo
           <button key={c} type="button" class="chip mono" onClick={() => submit(c)}>{c}</button>
         ))}
       </div>
-      <form class="term-input" onSubmit={(e) => { e.preventDefault(); submit(input); }}>
+      <form class="term-input" onSubmit={(e) => { e.preventDefault(); submit(command); }}>
         <span class="prompt">$</span>
-        <input value={input} onInput={(e) => setInput((e.target as HTMLInputElement).value)} placeholder="git status" aria-label="Command" autocomplete="off" spellcheck={false} />
+        <input
+          value={command}
+          onInput={(e) => { setInput(e.currentTarget.value); setOffset(0); }}
+          onKeyDown={(e) => {
+            if (e.isComposing || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+            if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+            if (!commands.length || (e.key === 'ArrowDown' && offset === 0)) return;
+            e.preventDefault();
+            setOffset(e.key === 'ArrowUp' ? Math.min(offset + 1, commands.length) : offset - 1);
+          }}
+          placeholder="git status" aria-label="Command" autocomplete="off" spellcheck={false}
+        />
         <button type="submit" class="small">Run</button>
       </form>
       <div class="row">

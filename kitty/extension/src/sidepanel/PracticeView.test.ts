@@ -17,8 +17,8 @@ vi.mock('preact/hooks', () => ({
   useEffect: (fn: () => void) => { effects.push(fn); },
 }));
 
-// useState order in PracticeView: sc, state, lines, input, solved, showHint, past
-const IDX = { sc: 0, input: 3, solved: 4 } as const;
+// useState order in PracticeView: sc, state, lines, input, solved, showHint, past, commands, offset
+const IDX = { sc: 0, lines: 2, input: 3, solved: 4 } as const;
 
 function render(scenarioId?: string) {
   hookIndex = 0;
@@ -78,5 +78,77 @@ describe('practice view reset', () => {
     for (const fn of effects) fn();
     expect(store[IDX.sc]).toBe(SCENARIOS[1]);
     expect(store[IDX.input]).toBe('');
+  });
+});
+
+describe('practice command recall', () => {
+  beforeEach(() => { store.length = 0; });
+
+  const field = () => findVNode(render(), (n) => n.type === 'input')!.props;
+  const type = (value: string) => field().onInput({ currentTarget: { value } });
+  const press = (key: string, flags = {}) => {
+    field().onKeyDown({ key, preventDefault: vi.fn(), ...flags });
+    return field().value;
+  };
+  const submit = (value?: string) => {
+    if (value !== undefined) type(value);
+    findVNode(render(), (n) => n.type === 'form')!.props.onSubmit({ preventDefault: vi.fn() });
+  };
+
+  it('walks submitted commands without running them and restores the exact draft', () => {
+    submit('git status');
+    submit('git log');
+    submit('  ');
+    submit(' git log ');
+    type('git rebase ');
+    const before = store[IDX.lines];
+    expect(press('ArrowUp')).toBe('git log');
+    expect(press('ArrowUp')).toBe('git status');
+    expect(press('ArrowUp')).toBe('git status');
+    expect(press('ArrowDown')).toBe('git log');
+    expect(press('ArrowDown')).toBe('git rebase ');
+    expect(store[IDX.lines]).toBe(before);
+  });
+
+  it('keeps edits to a recalled command as a new draft without overwriting history', () => {
+    submit('git log');
+    press('ArrowUp');
+    type('git log --oneline');
+    expect(press('ArrowDown')).toBe('git log --oneline');
+    expect(press('ArrowUp')).toBe('git log');
+    expect(press('ArrowDown')).toBe('git log --oneline');
+  });
+
+  it('submits the displayed command instead of the saved draft on Enter', () => {
+    submit('git status');
+    type('clear');
+    expect(press('ArrowUp')).toBe('git status');
+    submit();
+    expect(store[IDX.lines]).toEqual([
+      expect.objectContaining({ cmd: 'git status' }),
+      expect.objectContaining({ cmd: 'git status' }),
+    ]);
+    expect(field().value).toBe('');
+  });
+
+  it('leaves an empty history, modified keys and IME input alone', () => {
+    type('draft');
+    expect(press('ArrowUp')).toBe('draft');
+    submit('help');
+    type('other');
+    expect(press('ArrowUp', { shiftKey: true })).toBe('other');
+    expect(press('ArrowUp', { isComposing: true })).toBe('other');
+  });
+
+  it('resets recall on restart and scenario changes, independently of the visible log', () => {
+    submit('help');
+    submit('clear');
+    expect(press('ArrowUp')).toBe('clear');
+    expect(press('ArrowUp')).toBe('help');
+    buttonByText(render(), 'Start over')!.props.onClick();
+    expect(press('ArrowUp')).toBe('');
+    submit('git status');
+    findVNode(render(), (n) => n.type === 'select')!.props.onChange({ target: { value: SCENARIOS[1]!.id } });
+    expect(press('ArrowUp')).toBe('');
   });
 });
