@@ -1,5 +1,6 @@
 // Learning features: Practice mode (solve a scenario), a guided lesson, the first-PR guide, pasted-error help in the
 // chat, and the hover explanation of GitHub's own buttons.
+import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { launch, log, OUT_DIR } from './launch.js';
 
@@ -23,6 +24,34 @@ export async function learnE2E(repo = 'honojs/hono'): Promise<void> {
   log('practice: solved; reset --hard labelled:', risk);
   if (risk !== 'Can lose work') throw new Error('reset --hard not labelled');
   await panel.screenshot({ path: join(OUT_DIR, 'learn-practice.png') });
+
+  // Follow a branch switch, merge and undo without reading the SVG.
+  const scenario = panel.locator('[data-kitty="practice"] select');
+  await scenario.selectOption('rebase-feature');
+  const graph = panel.locator('details.graph-text');
+  await graph.locator('summary').press('Enter');
+  const text = () => graph.getByRole('list').innerText();
+  const command = panel.getByRole('textbox', { name: 'Command' });
+  assert.match(await graph.innerText(), /HEAD is on feature at c5/);
+  assert.match(await text(), /c1\. Root commit/);
+  assert.match(await text(), /c5\. Parent c4/);
+  await command.fill('git switch main');
+  await command.press('Enter');
+  assert.match(await graph.innerText(), /HEAD is on main at c6/);
+  const beforeMerge = await text();
+  await command.fill('git merge feature');
+  await command.press('Enter');
+  assert.match(await graph.innerText(), /HEAD is on main at c7/);
+  assert.match(await graph.innerText(), /origin\/main at c6/);
+  assert.match(await text(), /c7\. Merge parents c6, c5/);
+  await panel.locator('[data-kitty="practice-undo"]').press('Space');
+  assert.equal(await text(), beforeMerge);
+  assert.match(await graph.innerText(), /HEAD is on main at c6/);
+  await scenario.selectOption('detached-head');
+  assert.match(await graph.innerText(), /HEAD is detached at c4/);
+  await command.fill('git switch main');
+  await command.press('Enter');
+  assert.match(await text(), /c4\. Parent c2\. Unreachable from HEAD or any branch/);
 
   // 2. a lesson: Repos and status, through to the check
   await panel.locator('[data-kitty="learn-lessons"]').click();

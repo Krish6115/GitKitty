@@ -1,5 +1,5 @@
 // SVG commit graph for Practice mode: one lane per branch, labels for branches, origin/* and HEAD,
-// and "lost" commits (only in the reflog) drawn faded at the bottom.
+// and unreachable commits drawn faded at the bottom.
 import { headBranch, headId, reachable, type SimState } from '../shared/git-sim';
 
 const DX = 48;
@@ -42,8 +42,8 @@ export function GitGraph({ state }: { state: SimState }) {
   if (!headBranch(state)) add(headId(state), 'HEAD (detached)');
   const width = Math.max(state.order.length * DX + 70, 200);
   const height = Math.max(lanes, 1) * DY + 26;
-  if (state.order.length === 0) return <p class="muted small graph-empty">No commits yet.</p>;
-  return (
+  if (state.order.length === 0) return <p class="muted small graph-empty">No commits yet. HEAD is on {headBranch(state)}.</p>;
+  const drawing = (
     <div class="git-graph" data-kitty="git-graph">
       <svg width={width} height={height} role="img" aria-label="Commit graph">
         {state.order.flatMap((c) =>
@@ -53,7 +53,7 @@ export function GitGraph({ state }: { state: SimState }) {
         )}
         {state.order.map((c) => (
           <g key={c} class={live.has(c) ? 'node' : 'node lost'}>
-            <title>{`${c}: ${state.commits[c]?.msg}${live.has(c) ? '' : ' (lost: only in the reflog)'}`}</title>
+            <title>{`${c}: ${state.commits[c]?.msg}${live.has(c) ? '' : ' (unreachable from HEAD or any branch)'}`}</title>
             <circle cx={x(c)} cy={y(c)} r={9} />
             <text x={x(c)} y={y(c) + 22} class="cid">{c}</text>
             {(labels[c] ?? []).map((l, i) => (
@@ -63,5 +63,40 @@ export function GitGraph({ state }: { state: SimState }) {
         ))}
       </svg>
     </div>
+  );
+  return (
+    <>
+      {drawing}
+      <GraphText state={state} live={live} />
+    </>
+  );
+}
+
+function GraphText({ state, live }: { state: SimState; live: Set<string> }) {
+  const branch = headBranch(state);
+  const tips = [
+    ...Object.entries(state.branches).map(([name, id]) => `${name} at ${id}`),
+    ...Object.entries(state.remote).map(([name, id]) => `origin/${name} at ${id}`),
+  ];
+  return (
+    <details class="graph-text">
+      <summary>Commit graph as text</summary>
+      <p>HEAD is {branch ? `on ${branch}` : 'detached'} at {headId(state)}.</p>
+      {tips.length > 0 && <p>Branches: {tips.join(', ')}.</p>}
+      <ul>
+        {state.order.slice().reverse().map((id) => {
+          const commit = state.commits[id];
+          if (!commit) return null;
+          const parents = commit.parents;
+          const relation = parents.length === 0 ? 'Root commit'
+            : parents.length === 1 ? `Parent ${parents[0]}` : `Merge parents ${parents.join(', ')}`;
+          return (
+            <li key={id}>
+              <strong>{id}</strong>. {relation}. {!live.has(id) && 'Unreachable from HEAD or any branch. '}{commit.msg}
+            </li>
+          );
+        })}
+      </ul>
+    </details>
   );
 }

@@ -29,6 +29,14 @@ You can also press `Alt+K` (`MacCtrl+K` on macOS) to open Kitty's chat anytime. 
 
 Release builds use the hosted server at `https://kitty-server.vercel.app` (20 requests per minute per IP). You can add your own model API key in Settings.
 
+## Read a practice merge with the keyboard
+
+1. In **Learn**, open **Practice** and choose **Rebase your branch on the latest main**. This exercise starts with two diverging branches. Try a merge first to see how it differs from a rebase.
+2. Tab to **Commit graph as text** and press Enter. HEAD starts on `feature` at `c5`. Both `main` and `origin/main` point to `c6`.
+3. Tab to **Command**, type `git switch main` and press Enter. Press Shift+Tab until you reach **Commit graph as text** again. Check that HEAD moved to `c6`.
+4. In **Command**, run `git merge feature`. The first entry now shows `c7` with parents `c6` and `c5`. Only local `main` moved to `c7`.
+5. Tab to **Undo last command** and press Space. The merge disappears and HEAD returns to `main` at `c6`. Choose **Start over** to try the rebase.
+
 ## How it works
 
 ```mermaid

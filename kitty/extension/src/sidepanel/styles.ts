@@ -116,6 +116,10 @@ export const css = `
   .git-graph .cid { font: 10px ui-monospace, monospace; fill: var(--muted); text-anchor: middle; }
   .git-graph .ref { font: 600 10px system-ui, sans-serif; fill: var(--fg); } .git-graph .ref.head { fill: var(--accent); } .git-graph .ref.remote { fill: var(--warn); }
   .graph-empty { padding: 12px; text-align: center; }
+  .graph-text { margin-top: 6px; overflow-wrap: anywhere; }
+  .graph-text summary { cursor: pointer; font-weight: 600; }
+  .graph-text p, .graph-text ul { margin: 4px 0; }
+  .graph-text ul { padding-left: 20px; }
   .term { background: #0d1117; color: #e6edf3; border-radius: 8px; padding: 8px; max-height: 220px; overflow: auto; font: 12px ui-monospace, monospace; margin-top: 8px; }
   .term pre { margin: 2px 0 8px; white-space: pre-wrap; color: #9da7b3; } .term pre.err { color: #f85149; }
   .term .prompt { color: #3fb950; margin-right: 4px; } .term .muted { color: #9da7b3; }
