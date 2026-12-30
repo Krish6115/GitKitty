@@ -255,16 +255,18 @@ export function run(prev: SimState, line: string): RunResult {
     case 'revert': {
       const id = resolve(s, args[0] ?? '');
       if (!id || !headId(s)) return fail(s, `fatal: bad revision '${args[0] ?? ''}'`);
+      if ((s.commits[id]?.parents.length ?? 0) > 1) return fail(s, `error: commit ${id} is a merge but no -m option was given.\nfatal: revert failed\nA merge has two parents, so Git can't tell which side to keep. Practice doesn't simulate -m.`);
       const r = addCommit(s, `Revert "${s.commits[id]?.msg}"`, [headId(s) as string]);
       moveHead(s, r, `revert: ${id}`);
-      return { state: s, output: `[${headBranch(s)} ${r}] Revert "${s.commits[id]?.msg}"\nA new commit undoes ${id}; history is not rewritten, so it is safe on shared branches.`, risk: 'safe' };
+      return { state: s, output: `[${headBranch(s) ?? 'detached HEAD'} ${r}] Revert "${s.commits[id]?.msg}"\nA new commit undoes ${id}; history is not rewritten, so it is safe on shared branches.`, risk: 'safe' };
     }
     case 'cherry-pick': {
       const id = resolve(s, args[0] ?? '');
       if (!id || !headId(s)) return fail(s, `fatal: bad revision '${args[0] ?? ''}'`);
+      if ((s.commits[id]?.parents.length ?? 0) > 1) return fail(s, `error: commit ${id} is a merge but no -m option was given.\nfatal: cherry-pick failed\nA merge has two parents, so Git can't tell which side to keep. Practice doesn't simulate -m.`);
       const c = addCommit(s, s.commits[id]?.msg ?? id, [headId(s) as string]);
       moveHead(s, c, `cherry-pick: ${s.commits[id]?.msg}`);
-      return { state: s, output: `[${headBranch(s)} ${c}] ${s.commits[id]?.msg} (a copy of ${id} with a new id)`, risk: 'safe' };
+      return { state: s, output: `[${headBranch(s) ?? 'detached HEAD'} ${c}] ${s.commits[id]?.msg} (a copy of ${id} with a new id)`, risk: 'safe' };
     }
     case 'stash':
       if (rest.length > 1 || (rest.length === 1 && !['list', 'push', 'pop'].includes(rest[0] ?? ''))) {
