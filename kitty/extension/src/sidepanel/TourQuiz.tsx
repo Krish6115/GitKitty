@@ -16,20 +16,27 @@ export function TourQuiz({ state }: { state: TourState }) {
   return (
     <details class="tour-quiz" data-kitty="tour-quiz">
       <summary>Check what you learned ({questions.length} questions)</summary>
-      {questions.map((q, n) => (
-        <div class="quiz-q" key={`${round}-${q.step}`}>
-          <p><strong>{n + 1}. Which file is this?</strong> {q.clue}</p>
-          {q.choices.map((c) => {
-            const p = picked[q.step];
-            const cls = p === undefined ? '' : c === q.step ? 'right' : c === p ? 'wrong' : '';
-            return (
-              <button key={c} class={`choice ${cls}`} disabled={p !== undefined} onClick={() => setPicked({ ...picked, [q.step]: c })}>
-                <code>{name(c)}</code>
-              </button>
-            );
-          })}
-        </div>
-      ))}
+      {questions.map((q, n) => {
+        const p = picked[q.step];
+        return (
+          <div class="quiz-q" key={`${round}-${q.step}`}>
+            <p><strong>{n + 1}. Which file is this?</strong> {q.clue}</p>
+            {q.choices.map((c) => {
+              const cls = p === undefined ? '' : c === q.step ? 'right' : c === p ? 'wrong' : '';
+              return (
+                <button key={c} class={`choice ${cls}`} disabled={p !== undefined} onClick={() => setPicked({ ...picked, [q.step]: c })}>
+                  <code>{name(c)}</code>
+                </button>
+              );
+            })}
+            <div class="small" role="status">
+              {p !== undefined && (p === q.step
+                ? `Correct. ${name(q.step)}`
+                : `Incorrect. The correct file is ${name(q.step)}. ${state.steps[q.step]?.what}`)}
+            </div>
+          </div>
+        );
+      })}
       {done && (
         <div data-kitty="tour-quiz-result">
           <p>
