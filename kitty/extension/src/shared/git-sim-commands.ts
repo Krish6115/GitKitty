@@ -76,10 +76,21 @@ function merge(s: SimState, ref: string, label = `merge ${ref}`): RunResult {
   return { state: s, output: `Merge made by the 'ort' strategy. (new merge commit ${id})`, risk: 'safe' };
 }
 
+/** Git refuses to start a rebase over uncommitted changes, even when the branch is already up to date. */
+function uncommittedChanges(s: SimState, action: string): RunResult | null {
+  if (!s.working && !s.staged) return null;
+  const reason = s.working
+    ? `You have unstaged changes.${s.staged ? '\nerror: additionally, your index contains uncommitted changes.' : ''}`
+    : 'Your index contains uncommitted changes.';
+  return fail(s, `error: cannot ${action}: ${reason}\nerror: Please commit or stash them.`);
+}
+
 function rebase(s: SimState, ref: string): RunResult {
   const head = headId(s);
   const onto = resolve(s, ref);
   if (!head || !onto) return fail(s, `fatal: invalid upstream '${ref}'`);
+  const dirty = uncommittedChanges(s, 'rebase');
+  if (dirty) return dirty;
   if (isAncestor(s, onto, head)) return { state: s, output: `Current branch ${headBranch(s) ?? 'HEAD'} is up to date.`, risk: 'safe' };
   const made = replay(s, onto, head, `rebase (finish): onto ${ref}`);
   return { state: s, output: `Successfully rebased ${made.length} commit(s) onto ${ref}.\nYour old commits got new ids (${made.join(', ')}); the originals are only in the reflog now.`, risk: 'rewrites_history' };
@@ -292,6 +303,8 @@ export function run(prev: SimState, line: string): RunResult {
     case 'pull': {
       const b = headBranch(s);
       if (!b || !s.remote[b]) return fail(s, 'There is no tracking information for the current branch.');
+      const dirty = flags.includes('--rebase') ? uncommittedChanges(s, 'pull with rebase') : null;
+      if (dirty) return dirty;
       s.seen[b] = s.remote[b] as string;
       return flags.includes('--rebase') ? rebase(s, `origin/${b}`) : merge(s, `origin/${b}`, 'pull');
     }

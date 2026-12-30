@@ -120,6 +120,36 @@ describe('git simulator', () => {
     expect(run(base, 'git reset --hard HEAD~1').state).toMatchObject({ staged: 0, working: 0 });
   });
 
+  it.each([
+    ['unstaged', ['edit'], 'You have unstaged changes.'],
+    ['staged', ['edit', 'git add .'], 'Your index contains uncommitted changes.'],
+    ['staged and unstaged', ['edit', 'git add .', 'edit'], 'additionally, your index contains uncommitted changes.'],
+  ])('refuses to rebase over %s changes and keeps everything as it was', (_kind, edits, message) => {
+    const feature = play(scenarioById('rebase-feature')!.setup(), ...edits).state;
+    const rebased = run(feature, 'git rebase main');
+    expect(rebased).toMatchObject({ error: true });
+    expect(rebased.output).toContain('error: cannot rebase:');
+    expect(rebased.output).toContain(message);
+    expect(rebased.state).toEqual(feature);
+
+    const behind = play(scenarioById('rejected-push')!.setup(), ...edits).state;
+    const pulled = run(behind, 'git pull --rebase');
+    expect(pulled).toMatchObject({ error: true });
+    expect(pulled.output).toContain('error: cannot pull with rebase:');
+    expect(pulled.state).toEqual(behind);
+  });
+
+  it('refuses a dirty rebase even when the branch is up to date, and works again after a stash', () => {
+    const upToDate = play(scenarioById('undo-commit')!.setup(), 'edit').state;
+    expect(run(upToDate, 'git rebase HEAD~1')).toMatchObject({ error: true, state: upToDate });
+
+    const feature = play(scenarioById('rebase-feature')!.setup(), 'edit').state;
+    const done = play(feature, 'git stash', 'git rebase main', 'git stash pop');
+    expect(done.error).toBeFalsy();
+    expect(done.state.working).toBe(1);
+    expect(scenarioById('rebase-feature')!.done(done.state)).toBe(true);
+  });
+
   it('labels risk: reset --hard loses work, rebase rewrites, revert is safe', () => {
     const base = play(emptyState(), 'edit', 'git add .', 'git commit -m a', 'edit', 'git add .', 'git commit -m b', 'edit').state;
     const hard = run(base, 'git reset --hard HEAD~1');
