@@ -1,20 +1,39 @@
 // Renders parsed Markdown as Preact elements (text is always escaped by Preact; links are http(s) only).
-import { useState } from 'preact/hooks';
+import { useRef, useState } from 'preact/hooks';
 import type { ChatSource } from './chat';
 import { parseMarkdown, type Inline } from './markdown-parse';
 
 function CodeBlock({ code, lang }: { code: string; lang: string }) {
-  const [copied, setCopied] = useState(false);
+  const [result, setResult] = useState<'copied' | 'failed' | null>(null);
+  const block = useRef<HTMLElement>(null);
+
+  // navigator.clipboard is undefined when the API is unavailable, so the call itself belongs in the try.
+  const copy = async (): Promise<void> => {
+    try {
+      await navigator.clipboard.writeText(code);
+      setResult('copied');
+      setTimeout(() => setResult((r) => (r === 'copied' ? null : r)), 1200);
+    } catch {
+      setResult('failed');
+    }
+  };
+
+  /** Select this block only, so the reader can press Ctrl+C or Cmd+C. */
+  const select = (): void => {
+    if (block.current) getSelection()?.selectAllChildren(block.current);
+  };
+
   return (
     <div class="code">
-      <button
-        class="copy"
-        aria-label="Copy code"
-        onClick={() => void navigator.clipboard.writeText(code).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1200); })}
-      >
-        {copied ? 'Copied' : 'Copy'}
+      <button class="copy" aria-label="Copy code" onClick={() => void copy()}>
+        {result === 'copied' ? 'Copied' : 'Copy'}
       </button>
-      <pre data-lang={lang}><code>{code}</code></pre>
+      <pre data-lang={lang}><code ref={block}>{code}</code></pre>
+      {result === 'failed' && (
+        <p class="copy-failed small" role="status">
+          Couldn't copy. <button class="ghost small" data-kitty="select-code" onClick={select}>Select the code</button>, then press Ctrl+C (Cmd+C on a Mac).
+        </p>
+      )}
     </div>
   );
 }
