@@ -120,6 +120,20 @@ describe('git simulator', () => {
     expect(run(base, 'git reset --hard HEAD~1').state).toMatchObject({ staged: 0, working: 0 });
   });
 
+  it.each(['revert', 'cherry-pick'])('%s names the detached HEAD instead of printing null', (cmd) => {
+    const r = play(scenarioById('undo-commit')!.setup(), 'git checkout HEAD~1', `git ${cmd} main`);
+    expect(r.error).toBeFalsy();
+    expect(r.output).toMatch(/^\[detached HEAD c\d+\] /);
+  });
+
+  it.each(['revert', 'cherry-pick'])('%s refuses a merge commit, because Git needs -m for it', (cmd) => {
+    const merged = play(scenarioById('rebase-feature')!.setup(), 'git merge main').state;
+    const r = run(merged, `git ${cmd} HEAD`);
+    expect(r).toMatchObject({ error: true });
+    expect(r.output).toContain('is a merge but no -m option was given');
+    expect(r.state).toEqual(merged);
+  });
+
   it('labels risk: reset --hard loses work, rebase rewrites, revert is safe', () => {
     const base = play(emptyState(), 'edit', 'git add .', 'git commit -m a', 'edit', 'git add .', 'git commit -m b', 'edit').state;
     const hard = run(base, 'git reset --hard HEAD~1');
