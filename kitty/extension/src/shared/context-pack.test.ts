@@ -48,4 +48,14 @@ describe('context pack', () => {
     expect(md).not.toContain('## Contribution rules');
     expect(contextPackFilename(s)).toBe('honojs-hono-issue-42-context.md');
   });
+
+  it('includes private step notes when provided and leaves output unchanged without them', () => {
+    const s = startState(result());
+    const without = contextPack(s);
+    const withNotes = contextPack(s, { 'src/index.ts': 'Check error handling here' });
+    expect(without).not.toContain('Note:');
+    expect(withNotes).toContain('2. [`src/index.ts`]');
+    expect(withNotes).toContain('   - Note: Check error handling here');
+    expect(contextPack(s, {})).toBe(without);
+  });
 });

@@ -1,6 +1,6 @@
 // The running repo tour, shown at the top of the chat: summary, stack, clickable steps (open or ask about each),
 // how to run / contribute, tips.
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { openCopilot } from './chat-helpers';
 import { contextPack, contextPackFilename } from '../shared/context-pack';
 import { HOSTED_SERVER_URL } from '../shared/config';
@@ -8,6 +8,7 @@ import { contributionPlan } from '../shared/contribute';
 import { stepUrl } from '../shared/github-page';
 import { Markdown } from '../shared/Markdown';
 import { TOUR_STATE_KEY, tourBadge, tourPageUrl, withIndex, type TourState } from '../shared/tour';
+import { clampNote, loadRepoNotes, MAX_NOTE_LENGTH, repoKeyOf, saveStepNote } from '../shared/tour-notes';
 import { Icon } from '../shared/Icon';
 import { TourPlayer } from './TourPlayer';
 import { TourQuiz } from './TourQuiz';
@@ -47,9 +48,10 @@ function StepLink({ state, path }: { state: TourState; path: string }) {
 }
 
 /** Copy or download the tour as a brief for an AI assistant. */
-function ContextPack({ state }: { state: TourState }) {
+export function ContextPack({ state, notes, notesReady = true }: { state: TourState; notes: Record<string, string>; notesReady?: boolean }) {
   const [copied, setCopied] = useState(false);
-  const md = (): string => contextPack(state);
+  const blocked = state.streaming || !notesReady;
+  const md = (): string => contextPack(state, notesReady ? notes : {});
   const download = (): void => {
     const url = URL.createObjectURL(new Blob([md()], { type: 'text/markdown' }));
     const a = document.createElement('a');
@@ -62,11 +64,11 @@ function ContextPack({ state }: { state: TourState }) {
     <section class="context-pack" data-kitty="context-pack">
       <p class="small">Using an AI assistant on this repo? Give it this summary first.</p>
       <div class="row">
-        <button class="small" disabled={state.streaming} onClick={() => void navigator.clipboard.writeText(md()).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); })}>
+        <button class="small" disabled={blocked} onClick={() => void navigator.clipboard.writeText(md()).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); })}>
           {copied ? 'Copied' : 'Copy context for your AI'}
         </button>
-        <button class="ghost small" disabled={state.streaming} onClick={download}>Download .md</button>
-        <button class="ghost small" disabled={state.streaming} data-kitty="context-copilot" onClick={() => void openCopilot(`${md()}\n\nUsing the context above, help me with: `)}><Icon name="copilot" size={12} /> Ask Copilot with this context</button>
+        <button class="ghost small" disabled={blocked} onClick={download}>Download .md</button>
+        <button class="ghost small" disabled={blocked} data-kitty="context-copilot" onClick={() => void openCopilot(`${md()}\n\nUsing the context above, help me with: `)}><Icon name="copilot" size={12} /> Ask Copilot with this context</button>
       </div>
       {state.streaming && <p class="muted small">Ready when Kitty finishes the tour.</p>}
     </section>
@@ -99,6 +101,47 @@ export function TourPanel({ state, onAsk }: { state: TourState; onAsk: (index: n
   const n = state.currentIndex;
   const issue = meta.issue;
   const plan = issue ? contributionPlan({ owner: meta.owner, repo: meta.repo, defaultBranch: meta.defaultBranch ?? 'main', issue, login: state.login }) : null;
+  const repoKey = repoKeyOf(meta.owner, meta.repo);
+  const [notesState, setNotesState] = useState<{ repoKey: string; loaded: boolean; notes: Record<string, string> }>(
+    () => ({ repoKey, loaded: false, notes: {} }),
+  );
+  const [editing, setEditing] = useState<{ repoKey: string; path: string } | null>(null);
+
+  // Scope notes and editor state synchronously to the active repo so switching repos never exposes or
+  // exports the previous repo's notes while the next repo's notes are still loading.
+  const isCurrentRepo = notesState.repoKey === repoKey;
+  const notesReady = isCurrentRepo && notesState.loaded;
+  const notes = isCurrentRepo ? notesState.notes : {};
+  const editingPath = notesReady && editing?.repoKey === repoKey ? editing.path : null;
+
+  useEffect(() => {
+    let active = true;
+    const targetOwner = meta.owner;
+    const targetRepo = meta.repo;
+    const targetRepoKey = repoKeyOf(targetOwner, targetRepo);
+    setNotesState({ repoKey: targetRepoKey, loaded: false, notes: {} });
+    setEditing((prev) => (prev?.repoKey === targetRepoKey ? prev : null));
+    void loadRepoNotes(targetOwner, targetRepo).then((loaded) => {
+      if (active) setNotesState({ repoKey: targetRepoKey, loaded: true, notes: loaded });
+    });
+    return () => { active = false; };
+  }, [repoKey]);
+
+  const onNoteChange = (path: string, value: string): void => {
+    if (!notesReady) return;
+    const targetOwner = meta.owner;
+    const targetRepo = meta.repo;
+    const targetRepoKey = repoKey;
+    const clamped = clampNote(value);
+    setNotesState((prev) => {
+      if (prev.repoKey !== targetRepoKey || !prev.loaded) return prev;
+      const next = { ...prev.notes };
+      if (!clamped.trim()) delete next[path];
+      else next[path] = clamped;
+      return { ...prev, notes: next };
+    });
+    void saveStepNote(targetOwner, targetRepo, path, clamped);
+  };
   return (
     <>
     <TourPlayer state={state} />
@@ -129,16 +172,43 @@ export function TourPanel({ state, onAsk }: { state: TourState; onAsk: (index: n
       <p>{tour.summary}</p>
       {tour.stack.length > 0 && <p class="stack">{tour.stack.map((s) => <span key={s}>{s}</span>)}</p>}
       <ol class="steps">
-        {tour.steps.map((s, i) => (
-          <li key={s.path} class={i === n ? 'current' : ''}>
-            <button class="step" title="Open this file" onClick={() => void openStep(state, i)}>
-              <strong>{s.title}</strong>
-              <code>{s.path}</code>
-            </button>
-            <button class="ask-step ghost" title="Ask about this step" onClick={() => onAsk(i)}>Ask</button>
-            <StepLink state={state} path={s.path} />
-          </li>
-        ))}
+        {tour.steps.map((s, i) => {
+          const note = notes[s.path] ?? '';
+          const editing = editingPath === s.path;
+          return (
+            <li key={s.path} class={i === n ? 'current' : ''}>
+              <button class="step" title="Open this file" onClick={() => void openStep(state, i)}>
+                <strong>{s.title}</strong>
+                <code>{s.path}</code>
+              </button>
+              <button class="ask-step ghost" title="Ask about this step" onClick={() => onAsk(i)}>Ask</button>
+              <button
+                class="ask-step ghost"
+                disabled={!notesReady}
+                title={note ? 'Edit private note for this step' : 'Add a private note for this step'}
+                data-kitty="step-note-toggle"
+                onClick={() => { if (notesReady) setEditing(editing ? null : { repoKey, path: s.path }); }}
+              >
+                Note
+              </button>
+              <StepLink state={state} path={s.path} />
+              {note && !editing && <p class="muted small pre" data-kitty="step-note-text">{note}</p>}
+              {editing && (
+                <div class="small" data-kitty="step-note-editor">
+                  <textarea
+                    rows={2}
+                    maxLength={MAX_NOTE_LENGTH}
+                    value={note}
+                    placeholder="Private note for this step (saved locally)..."
+                    aria-label={`Private note for ${s.path}`}
+                    onInput={(e) => onNoteChange(s.path, e.currentTarget.value)}
+                  />
+                  <span class="muted">{note.length}/{MAX_NOTE_LENGTH}</span>
+                </div>
+              )}
+            </li>
+          );
+        })}
       </ol>
       <details>
         <summary>How to run</summary>
@@ -149,7 +219,7 @@ export function TourPanel({ state, onAsk }: { state: TourState; onAsk: (index: n
         {!issue && <p class="pre">{tour.how_to_contribute}</p>}
         {tour.good_first_issue_tips.length > 0 && <ul>{tour.good_first_issue_tips.map((t) => <li key={t}>{t}</li>)}</ul>}
       </details>
-      <ContextPack state={state} />
+      <ContextPack state={state} notes={notes} notesReady={notesReady} />
       <TourQuiz state={state} />
       <ShareTour state={state} />
       <p class="muted small">Commit {meta.sha.slice(0, 7)} · {meta.provider}{meta.cached ? ' · cached' : ''}</p>

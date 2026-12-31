@@ -1,12 +1,13 @@
 // "Copy context for your AI": a short Markdown brief built from a finished tour (no model call), to paste into
 // Copilot, ChatGPT, Cursor or any assistant before asking it to change the code.
 import { stepUrl } from './github-page';
+import { formatNoteMarkdown } from './tour-notes';
 import type { TourState } from './tour';
 
 const oneLine = (s: string): string => s.replace(/\s+/g, ' ').trim();
 const known = (s: string): boolean => Boolean(s.trim()) && !/^not stated in the repo\.?$/i.test(s.trim());
 
-export function contextPack(state: TourState): string {
+export function contextPack(state: TourState, notes: Record<string, string> = {}): string {
   const { tour, meta } = state.result;
   const repo = `${meta.owner}/${meta.repo}`;
   const out: string[] = [
@@ -24,6 +25,9 @@ export function contextPack(state: TourState): string {
   out.push('', meta.pr ? '## Changed files (read in this order)' : meta.issue ? '## Files involved (read in this order)' : '## Key files (read in this order)');
   state.steps.forEach((s, i) => {
     out.push(`${i + 1}. [\`${s.path}\`](${stepUrl(meta, meta.sha, s.path)}): ${oneLine(s.what)}${s.why_it_matters ? ` ${oneLine(s.why_it_matters)}` : ''}`);
+    const rawNote = notes[s.path];
+    const noteLine = rawNote ? formatNoteMarkdown(rawNote) : '';
+    if (noteLine) out.push(noteLine);
   });
   if (known(tour.how_to_run)) out.push('', '## How to build, run and test', tour.how_to_run.trim());
   if (!meta.issue && known(tour.how_to_contribute)) out.push('', meta.pr ? '## What to check' : '## Contribution rules', tour.how_to_contribute.trim());
