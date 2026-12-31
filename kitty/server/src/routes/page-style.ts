@@ -23,6 +23,10 @@ const CSS = `
   .card p { margin:0; color:var(--muted); font-size:.95rem; }
   ol.steps { padding-left: 1.3rem; }
   ol.steps li { margin-bottom: 10px; }
+  ol.steps li[id] { scroll-margin-top: 16px; overflow-wrap: anywhere; }
+  ol.steps li:target h3 { background: var(--code); }
+  .step-link { display: inline-block; text-align: center; min-width: 24px; color: var(--muted); }
+  .step-link:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
   code { background:var(--code); padding: 2px 6px; border-radius:5px; font-size:.9em; }
   footer { margin-top:56px; color:var(--muted); font-size:.85rem; }
 `;

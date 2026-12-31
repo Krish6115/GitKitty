@@ -6,9 +6,10 @@ import { withFallback } from '../src/llm/fallback.js';
 import { withUsageLogging } from '../src/llm/index.js';
 import type { Provider } from '../src/llm/types.js';
 
-function appWithTour(meta: Record<string, unknown>) {
+function appWithTour(meta: Record<string, unknown>, paths = ['a b/"x".js']) {
+  const steps = paths.map((path) => ({ path, title: '<img src=x>', what: 'w', why_it_matters: 'y' }));
   const stored = JSON.stringify({
-    tour: { summary: '<script>alert(1)</script> & more', stack: ['Node'], steps: [{ path: 'a b/"x".js', title: '<img src=x>', what: 'w', why_it_matters: 'y' }], how_to_run: 'npm start', how_to_contribute: 'PR', good_first_issue_tips: [] },
+    tour: { summary: '<script>alert(1)</script> & more', stack: ['Node'], steps, how_to_run: 'npm start', how_to_contribute: 'PR', good_first_issue_tips: [] },
     meta: { owner: 'Acme', repo: 'web', sha: 'a'.repeat(40), cached: false, provider: 'groq', repaired: false, droppedSteps: [], usage: null, contextTokens: 1, defaultBranch: 'main', ...meta },
   });
   const storeFetch = (async (_u: string | URL | Request, init?: RequestInit) => {
@@ -32,6 +33,23 @@ describe('GET /tour/:owner/:repo', () => {
     expect(html).toContain('/a%20b/%22x%22.js');
     expect(html).not.toContain('file list');
     expect(html).not.toContain('could not read');
+  });
+
+  it('keeps links to the same filename in different folders stable across reordering and revisions', async () => {
+    const paths = ['src/index.ts', '日本語/a & "<b>"#%/index.ts'];
+    async function links(files: string[], sha: string) {
+      const html = await (await appWithTour({ sha }, files).request('/tour/acme/web')).text();
+      expect(html).toContain('Link to 日本語/a &amp; &quot;&lt;b&gt;&quot;#%/index.ts');
+      expect(html).not.toContain('<b>');
+      return Array.from(html.matchAll(/<li id="([^"]+)"[^>]*>(.*?)<\/li>/gs), ([, id, step]) => {
+        expect(step).toContain(`href="#${id}"`);
+        return id;
+      });
+    }
+    const ids = await links(paths, 'a'.repeat(40));
+    expect(new Set(ids).size).toBe(2);
+    expect(await links([...paths].reverse(), 'b'.repeat(40))).toEqual([...ids].reverse());
+    expect(new Set(await links([...paths, ...paths], 'bad-sha')).size).toBe(4);
   });
 
   it('links the exact snapshot while keeping the latest-repository button distinct', async () => {

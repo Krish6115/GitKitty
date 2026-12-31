@@ -23,9 +23,16 @@ export function tourPage({ tour, meta }: TourResult): string {
     ? `<a href="${snapshotUrl}">commit ${esc(revision.slice(0, 7))} (browse this snapshot)</a>`
     : `commit ${esc(shortSha)}`;
   const fileUrl = (path: string): string => esc(`${repoUrl}/blob/${encodeURIComponent(revision ?? '')}/${path.split('/').map(encodeURIComponent).join('/')}`);
-  const steps = tour.steps
-    .map((s) => `<li><h3>${revision ? `<a href="${fileUrl(s.path)}">${esc(s.title)}</a>` : esc(s.title)}</h3><code>${esc(s.path)}</code>${paragraph(s.what)}<p><strong>Why it matters:</strong> ${esc(s.why_it_matters)}</p></li>`)
-    .join('\n');
+  const occurrences = new Map<string, number>();
+  const steps = tour.steps.map((s) => {
+    // A file keeps its link across revisions and reordering. A cached tour can visit it twice.
+    const count = (occurrences.get(s.path) ?? 0) + 1;
+    occurrences.set(s.path, count);
+    const id = `step-${Buffer.from(s.path).toString('base64url')}${count > 1 ? `.${count}` : ''}`;
+    const title = revision ? `<a href="${fileUrl(s.path)}">${esc(s.title)}</a>` : esc(s.title);
+    const link = `<a class="step-link" href="#${id}" aria-label="Link to ${esc(s.path)}">#</a>`;
+    return `<li id="${id}" tabindex="-1"><h3>${title} ${link}</h3><code>${esc(s.path)}</code>${paragraph(s.what)}<p><strong>Why it matters:</strong> ${esc(s.why_it_matters)}</p></li>`;
+  }).join('\n');
   return htmlPage(
     esc(`Tour of ${name} | GitKitty`),
     esc(tour.summary.replace(/\s+/g, ' ').slice(0, 160)),
