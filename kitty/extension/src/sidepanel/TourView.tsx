@@ -1,6 +1,6 @@
 // The running repo tour, shown at the top of the chat: summary, stack, clickable steps (open or ask about each),
 // how to run / contribute, tips.
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { openCopilot } from './chat-helpers';
 import { contextPack, contextPackFilename } from '../shared/context-pack';
 import { HOSTED_SERVER_URL } from '../shared/config';
@@ -99,6 +99,14 @@ export function TourPanel({ state, onAsk }: { state: TourState; onAsk: (index: n
   const n = state.currentIndex;
   const issue = meta.issue;
   const plan = issue ? contributionPlan({ owner: meta.owner, repo: meta.repo, defaultBranch: meta.defaultBranch ?? 'main', issue, login: state.login }) : null;
+  const [stepQuery, setStepQuery] = useState('');
+  useEffect(() => {
+    setStepQuery('');
+  }, [meta.owner, meta.repo]);
+  const needle = stepQuery.trim().toLowerCase();
+  const visibleSteps = tour.steps
+    .map((step, index) => ({ step, index }))
+    .filter(({ step }) => !needle || step.path.toLowerCase().includes(needle) || step.title.toLowerCase().includes(needle));
   return (
     <>
     <TourPlayer state={state} />
@@ -128,18 +136,37 @@ export function TourPanel({ state, onAsk }: { state: TourState; onAsk: (index: n
       {meta.partial && <p class="badge">Large repo: partial tour (GitHub returned only part of the file list).</p>}
       <p>{tour.summary}</p>
       {tour.stack.length > 0 && <p class="stack">{tour.stack.map((s) => <span key={s}>{s}</span>)}</p>}
-      <ol class="steps">
-        {tour.steps.map((s, i) => (
-          <li key={s.path} class={i === n ? 'current' : ''}>
-            <button class="step" title="Open this file" onClick={() => void openStep(state, i)}>
-              <strong>{s.title}</strong>
-              <code>{s.path}</code>
-            </button>
-            <button class="ask-step ghost" title="Ask about this step" onClick={() => onAsk(i)}>Ask</button>
-            <StepLink state={state} path={s.path} />
-          </li>
-        ))}
-      </ol>
+      <div class="row" data-kitty="step-filter">
+        <input
+          type="search"
+          aria-label="Filter tour steps"
+          placeholder="Filter steps by file path or title"
+          value={stepQuery}
+          onInput={(e) => setStepQuery(e.currentTarget.value)}
+        />
+        {stepQuery && (
+          <button class="ghost small" type="button" onClick={() => setStepQuery('')}>Clear</button>
+        )}
+      </div>
+      {visibleSteps.length === 0 ? (
+        <p class="muted small" data-kitty="step-filter-empty">No steps match "{stepQuery.trim()}".</p>
+      ) : (
+        <ol class="steps">
+          {visibleSteps.map(({ step: s, index: i }) => (
+            <li key={s.path} value={i + 1} class={i === n ? 'current' : ''}>
+              <div class="step-row">
+                <span class="step-num" data-kitty="step-num">{i + 1}.</span>
+                <button class="step" title="Open this file" onClick={() => void openStep(state, i)}>
+                  <strong>{s.title}</strong>
+                  <code>{s.path}</code>
+                </button>
+                <button class="ask-step ghost" title="Ask about this step" onClick={() => onAsk(i)}>Ask</button>
+                <StepLink state={state} path={s.path} />
+              </div>
+            </li>
+          ))}
+        </ol>
+      )}
       <details>
         <summary>How to run</summary>
         {meta.pr ? <Markdown text={tour.how_to_run} sources={[]} /> : <p class="pre">{tour.how_to_run}</p>}
