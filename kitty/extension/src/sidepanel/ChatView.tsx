@@ -237,7 +237,13 @@ export function ChatView() {
           placeholder={pasteMode ? 'Paste the full Git error or terminal output here…' : focusIndex !== null ? `Ask about step ${focusIndex + 1}…` : page && readPage ? "Ask about this page or any Git question…" : "Ask a Git question…"}
           aria-label="Your question"
           onInput={(e) => setInput((e.target as HTMLTextAreaElement).value)}
-          onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void send(input); } }}
+          onKeyDown={(e) => {
+            // Some IME confirmation events report keyCode 229 even after isComposing becomes false.
+            if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.keyCode !== 229) {
+              e.preventDefault();
+              void send(input);
+            }
+          }}
         />
         <div class="row">
           {busy ? <button type="button" onClick={() => abortRef.current?.abort()}>Stop</button> : <button type="submit" disabled={!input.trim()}>Ask</button>}
