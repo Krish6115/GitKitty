@@ -312,6 +312,59 @@ describe('git branch -m', () => {
   );
 });
 
+describe('git merge --ff-only', () => {
+  it.each(['git merge --ff-only main', 'git merge main --ff-only'])(
+    'rejects divergent branches without changing the graph, HEAD or reflog: %s',
+    (command) => {
+      const feature = scenarioById('rebase-feature')!.setup();
+      const before = structuredClone(feature);
+      const result = run(feature, command);
+      expect(result.error).toBe(true);
+      expect(result.output).toContain('Not possible to fast-forward');
+      expect(result.output).toContain('diverged');
+      expect(result.state).toEqual(before);
+      expect(feature).toEqual(before);
+    },
+  );
+
+  it('fast-forwards the current branch to the target without creating a commit', () => {
+    const base = play(linear(['first', 'second', 'third']), 'git switch -c feature HEAD~1').state;
+    const before = structuredClone(base);
+    const result = run(base, 'git merge --ff-only main');
+    expect(result.error).toBeFalsy();
+    expect(result.output).toContain('Fast-forward');
+    expect(result.risk).toBe('safe');
+    expect(result.state).toEqual({
+      ...before,
+      branches: { ...before.branches, feature: before.branches.main },
+      reflog: [{ id: before.branches.main, action: 'merge main: Fast-forward' }, ...before.reflog],
+    });
+    expect(base).toEqual(before);
+  });
+
+  it('leaves an already up-to-date branch unchanged', () => {
+    const base = play(linear(['first', 'second', 'third']), 'git branch older HEAD~1').state;
+    for (const ref of ['main', 'older']) {
+      const result = run(base, `git merge --ff-only ${ref}`);
+      expect(result).toMatchObject({ output: 'Already up to date.', risk: 'safe', state: base });
+      expect(result.error).toBeFalsy();
+    }
+  });
+
+  it('still creates an ordinary merge commit for divergent branches without --ff-only', () => {
+    const feature = scenarioById('rebase-feature')!.setup();
+    const result = run(feature, 'git merge main');
+    expect(result.error).toBeFalsy();
+    expect(result.output).toContain('Merge made');
+    expect(result.state.order).toHaveLength(feature.order.length + 1);
+    const newHead = result.state.branches.feature as string;
+    expect(result.state.commits[newHead]?.parents).toEqual([
+      feature.branches.feature, feature.branches.main,
+    ]);
+    expect(result.state.reflog[0]?.id).toBe(newHead);
+  });
+});
+
 describe('git branch delete', () => {
   const commit = ['edit', 'git add .', 'git commit -m x'];
   const diverged = () => play(emptyState(), ...commit, 'git switch -c feature', ...commit, 'git switch main', ...commit).state;

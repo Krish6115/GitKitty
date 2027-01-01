@@ -18,7 +18,7 @@ export const PRACTICE_HELP = [
   'git branch <name> [<start>]   git branch -m <new-name>   git branch -d <name>',
   'git switch <name>   git checkout <ref>',
   'git switch -c <name> [<start>]   git checkout -b <name> [<start>]',
-  'git merge <branch>   git rebase <branch>   git cherry-pick <ref>   git revert <ref>',
+  'git merge [--ff-only] <branch>   git rebase <branch>   git cherry-pick <ref>   git revert <ref>',
   'git reset --soft|--mixed|--hard <ref>     refs: HEAD~1, HEAD@{2}, main, origin/main, c3',
   'git stash [push | list | pop]   git push [origin [<branch>]] [--force | --force-with-lease]',
   'git pull [--rebase]   git fetch',
@@ -62,7 +62,7 @@ function replay(s: SimState, onto: string, from: string, label: string): string[
   return made;
 }
 
-function merge(s: SimState, ref: string, label = `merge ${ref}`): RunResult {
+function merge(s: SimState, ref: string, { label = `merge ${ref}`, ffOnly = false }: { label?: string; ffOnly?: boolean } = {}): RunResult {
   const head = headId(s);
   const other = resolve(s, ref);
   if (!head || !other) return fail(s, `merge: ${ref} - not something we can merge`);
@@ -71,6 +71,7 @@ function merge(s: SimState, ref: string, label = `merge ${ref}`): RunResult {
     moveHead(s, other, `${label}: Fast-forward`);
     return { state: s, output: `Updating ${head}..${other}\nFast-forward`, risk: 'safe' };
   }
+  if (ffOnly) return fail(s, 'fatal: Not possible to fast-forward, aborting.\nThe branches have diverged; --ff-only refuses to create a merge commit.');
   const id = addCommit(s, `Merge ${ref} into ${headBranch(s) ?? 'HEAD'}`, [head, other]);
   moveHead(s, id, `${label}: Merge made by the 'ort' strategy.`);
   return { state: s, output: `Merge made by the 'ort' strategy. (new merge commit ${id})`, risk: 'safe' };
@@ -258,7 +259,7 @@ export function run(prev: SimState, line: string): RunResult {
       return { state: s, output: `You are in 'detached HEAD' state at ${id}. Commits made here belong to no branch: create one with git switch -c <name>.`, risk: 'safe' };
     }
     case 'merge':
-      return merge(s, args[0] ?? '');
+      return merge(s, args[0] ?? '', { ffOnly: flags.includes('--ff-only') });
     case 'rebase':
       return rebase(s, args[0] ?? '');
     case 'reset':
@@ -306,7 +307,7 @@ export function run(prev: SimState, line: string): RunResult {
       const dirty = flags.includes('--rebase') ? uncommittedChanges(s, 'pull with rebase') : null;
       if (dirty) return dirty;
       s.seen[b] = s.remote[b] as string;
-      return flags.includes('--rebase') ? rebase(s, `origin/${b}`) : merge(s, `origin/${b}`, 'pull');
+      return flags.includes('--rebase') ? rebase(s, `origin/${b}`) : merge(s, `origin/${b}`, { label: 'pull' });
     }
     case 'push':
       return push(s, args, flags);
