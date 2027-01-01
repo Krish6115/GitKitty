@@ -1,25 +1,37 @@
 // One quiz question with shuffled choices, the right answer highlighted, and why a wrong pick is wrong.
 // Also: useLocal, a tiny chrome.storage.local-backed state hook shared by the learning views.
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { wrongNote } from '../shared/quiz-notes';
 import type { Skill } from '../shared/skills';
 import { Icon } from '../shared/Icon';
 
-export function useLocal<T>(key: string, initial: T): [T, (v: T) => void] {
+/** The stored value, a setter (a function gets the latest value), and whether the stored value has been read yet. */
+export function useLocal<T>(key: string, initial: T): [T, (v: T | ((latest: T) => T)) => void, boolean] {
   const [value, setValue] = useState<T>(initial);
+  const [loaded, setLoaded] = useState(false);
+  const latest = useRef<T>(initial);
+  const show = (v: T): void => {
+    latest.current = v;
+    setValue(() => v);
+  };
   useEffect(() => {
-    void chrome.storage.local.get(key).then((r) => r[key] !== undefined && setValue(r[key] as T));
+    void chrome.storage.local.get(key).then((r) => {
+      if (r[key] !== undefined) show(r[key] as T);
+      setLoaded(true);
+    });
     const onChange = (c: Record<string, chrome.storage.StorageChange>, area: string): void => {
-      if (area === 'local' && key in c) setValue((c[key]?.newValue as T | undefined) ?? initial);
+      if (area === 'local' && key in c) show((c[key]?.newValue as T | undefined) ?? initial);
     };
     chrome.storage.onChanged.addListener(onChange);
     return () => chrome.storage.onChanged.removeListener(onChange);
   }, [key]);
-  const set = (v: T): void => {
-    setValue(v);
-    void chrome.storage.local.set({ [key]: v });
+  const set = (v: T | ((latest: T) => T)): void => {
+    const next = typeof v === 'function' ? (v as (latest: T) => T)(latest.current) : v;
+    if (typeof v === 'function' && next === latest.current) return;
+    show(next);
+    void chrome.storage.local.set({ [key]: next });
   };
-  return [value, set];
+  return [value, set, loaded];
 }
 
 const shuffle = (xs: readonly string[]): string[] => {

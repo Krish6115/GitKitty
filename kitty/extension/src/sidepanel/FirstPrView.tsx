@@ -1,21 +1,17 @@
 // "Your first contribution": one checklist from picking an issue to a merged PR. It ties together Kitty's issue
-// finder, fix walkthrough, PR check and conflict rescue, and links each step to its lesson. Stored in this browser.
+// finder, fix walkthrough, PR check and conflict rescue, and links each step to its lesson. Stored in this browser,
+// for each issue apart.
 import { useEffect, useState } from 'preact/hooks';
 import { contributionPlan } from '../shared/contribute';
 import { LEARN_FOCUS_KEY, type LearnFocus } from '../shared/learn';
 import { Markdown } from '../shared/Markdown';
 import { TOUR_STATE_KEY, type TourState } from '../shared/tour';
 import { useLocal } from './QuizCard';
-import { stepsDoneBy } from '../shared/first-pr';
+import { type FirstPr, pickIssue, startOver, stepsDoneBy, tickSteps } from '../shared/first-pr';
 import { SKILLS } from '../shared/skills';
 import { Icon } from '../shared/Icon';
 
 export const FIRST_PR_KEY = 'kitty:first-pr';
-interface FirstPr {
-  done: Record<string, boolean>;
-  issue?: { repo: string; number: number; title: string; url: string; defaultBranch: string };
-  login?: string;
-}
 
 interface Step {
   id: string;
@@ -37,25 +33,22 @@ export const FIRST_PR_STEPS: Step[] = [
 ];
 
 export function FirstPrView() {
-  const [state, setState] = useLocal<FirstPr>(FIRST_PR_KEY, { done: {} });
+  const [state, setState, loaded] = useLocal<FirstPr>(FIRST_PR_KEY, { done: {} });
   const [tour, setTour] = useState<TourState | null>(null);
   useEffect(() => void chrome.storage.session.get(TOUR_STATE_KEY).then((r) => setTour((r[TOUR_STATE_KEY] as TourState | undefined) ?? null)), []);
   // an issue walkthrough ("Help me fix this") picks the issue for you
   const tourIssue = tour?.result.meta.issue;
   useEffect(() => {
-    if (!tour || !tourIssue || state.issue?.url === tourIssue.url) return;
-    setState({
-      ...state,
-      issue: { repo: `${tour.owner}/${tour.repo}`, number: tourIssue.number, title: tourIssue.title, url: tourIssue.url, defaultBranch: tour.result.meta.defaultBranch ?? 'main' },
-      ...(tour.login ? { login: tour.login } : {}),
-      done: { ...state.done, pick: true },
-    });
-  }, [tourIssue?.url]);
+    // wait for the stored checklists, or this would write over them
+    if (!loaded || !tour || !tourIssue) return;
+    const issue = { repo: `${tour.owner}/${tour.repo}`, number: tourIssue.number, title: tourIssue.title, url: tourIssue.url, defaultBranch: tour.result.meta.defaultBranch ?? 'main' };
+    setState((latest) => pickIssue(latest, issue, tour.login));
+  }, [loaded, tourIssue?.url]);
   // tick steps the page you're on proves are done (your fork, a compare page, your pull request)
   useEffect(() => {
     const check = (): void => void chrome.tabs.query({ active: true, lastFocusedWindow: true }).then(([tab]) => {
       const done = tab?.url ? stepsDoneBy(tab.url, state.issue, state.login) : [];
-      if (done.some((id) => !state.done[id])) setState({ ...state, done: { ...state.done, ...Object.fromEntries(done.map((id) => [id, true])) } });
+      setState((latest) => tickSteps(latest, state.issue, done));
     });
     check();
     const onUpdated = (_id: number, info: { status?: string }): void => { if (info.status === 'complete') check(); };
@@ -71,7 +64,7 @@ export function FirstPrView() {
   const plan = issue ? contributionPlan({ owner, repo, defaultBranch: issue.defaultBranch, issue, login: state.login }) : null;
   const doneCount = FIRST_PR_STEPS.filter((s) => state.done[s.id]).length;
   const next = FIRST_PR_STEPS.find((s) => !state.done[s.id]);
-  const toggle = (id: string): void => setState({ ...state, done: { ...state.done, [id]: !state.done[id] } });
+  const toggle = (id: string): void => setState((latest) => ({ ...latest, done: { ...latest.done, [id]: !latest.done[id] } }));
   const lesson = (skill: string): void => void chrome.storage.session.set({ [LEARN_FOCUS_KEY]: { view: 'lessons', skill } satisfies LearnFocus });
   const lines = plan?.commands.split('\n') ?? [];
   const extra: Record<string, string[]> = plan
@@ -104,7 +97,7 @@ export function FirstPrView() {
           </li>
         ))}
       </ol>
-      <div class="row"><button class="ghost small" onClick={() => setState({ done: {} })}>Start over</button></div>
+      <div class="row"><button class="ghost small" onClick={() => setState(startOver)}>Start over</button></div>
     </div>
   );
 }
