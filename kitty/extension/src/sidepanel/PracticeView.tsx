@@ -68,7 +68,7 @@ export function PracticeView({ scenarioId, onDone }: { scenarioId?: string; onDo
     if (c === 'help') return setLines((l) => [...l, { cmd: c, out: PRACTICE_HELP }]);
     if (c === 'clear') return setLines([]);
     const r = run(state, c);
-    if (!r.error) setPast((p) => [...p, state]);
+    if (!r.error && JSON.stringify(r.state) !== JSON.stringify(state)) setPast((p) => [...p, state]);
     setState(r.state);
     setLines((l) => [...l, { cmd: c, out: r.output, ...(r.error ? { error: true } : {}), ...(r.risk ? { risk: r.risk } : {}) }]);
     if (!solved && sc.done(r.state)) {
