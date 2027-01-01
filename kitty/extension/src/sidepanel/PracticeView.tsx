@@ -27,6 +27,12 @@ export function freshPracticeState(next: Scenario) {
   return { sc: next, state: next.setup(), lines: [] as Line[], input: '', solved: false, showHint: false, past: [] as SimState[] };
 }
 
+// The simulator always returns a fresh copy. Comparing the contents tells a command that changed the
+// repository from an inspection such as `git status` or `git log`, which must not earn an undo entry.
+export function repoChanged(before: SimState, after: SimState): boolean {
+  return JSON.stringify(before) !== JSON.stringify(after);
+}
+
 export function PracticeView({ scenarioId, onDone }: { scenarioId?: string; onDone?: (id: string) => void }) {
   const [sc, setSc] = useState<Scenario>(() => scenarioById(scenarioId ?? '') ?? (SCENARIOS[0] as Scenario));
   const [state, setState] = useState<SimState>(() => sc.setup());
@@ -68,7 +74,7 @@ export function PracticeView({ scenarioId, onDone }: { scenarioId?: string; onDo
     if (c === 'help') return setLines((l) => [...l, { cmd: c, out: PRACTICE_HELP }]);
     if (c === 'clear') return setLines([]);
     const r = run(state, c);
-    if (!r.error) setPast((p) => [...p, state]);
+    if (!r.error && repoChanged(state, r.state)) setPast((p) => [...p, state]);
     setState(r.state);
     setLines((l) => [...l, { cmd: c, out: r.output, ...(r.error ? { error: true } : {}), ...(r.risk ? { risk: r.risk } : {}) }]);
     if (!solved && sc.done(r.state)) {

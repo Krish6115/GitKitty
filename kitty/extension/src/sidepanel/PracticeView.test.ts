@@ -152,3 +152,45 @@ describe('practice command recall', () => {
     expect(press('ArrowUp')).toBe('');
   });
 });
+
+describe('practice undo', () => {
+  beforeEach(() => { store.length = 0; });
+
+  // useState order in PracticeView: sc, state, lines, input, solved, showHint, past, commands, offset
+  const STATE = 1;
+  const PAST = 6;
+  const undoButton = () => findVNode(render(), (n) => n.type === 'button' && n.props['data-kitty'] === 'practice-undo')!;
+  const submit = (value: string) => {
+    store[IDX.input] = value;
+    findVNode(render(), (n) => n.type === 'form')!.props.onSubmit({ preventDefault: vi.fn() });
+  };
+
+  it('leaves Undo disabled after inspections on a fresh exercise', () => {
+    render();
+    expect(undoButton().props.disabled).toBe(true);
+    for (const cmd of ['git status', 'git log', 'git reflog', 'git branch']) {
+      submit(cmd);
+      expect(undoButton().props.disabled).toBe(true);
+    }
+    expect((store[PAST] as unknown[])).toHaveLength(0);
+  });
+
+  it('records undo only for commands that change the repository', () => {
+    render();
+    submit('edit');
+    expect(undoButton().props.disabled).toBe(false);
+    expect((store[PAST] as unknown[])).toHaveLength(1);
+    submit('git add .');
+    expect((store[PAST] as unknown[])).toHaveLength(2);
+    submit('git status');
+    submit('git log');
+    expect((store[PAST] as unknown[])).toHaveLength(2);
+    // Every command still prints in the terminal, inspections included.
+    expect((store[IDX.lines] as { cmd: string }[]).map((l) => l.cmd)).toEqual([
+      'edit', 'git add .', 'git status', 'git log',
+    ]);
+    // One undo goes back to the edit, in the working tree rather than staged.
+    undoButton().props.onClick();
+    expect(store[STATE]).toMatchObject({ working: 1, staged: 0 });
+  });
+});
