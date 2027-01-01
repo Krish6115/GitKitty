@@ -20,12 +20,17 @@ import { Icon } from '../shared/Icon';
 type Assistant = Extract<ChatMessage, { role: 'assistant' }>;
 const IS_MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPod|iPad/i.test(navigator.userAgent);
 
+// Bring the latest question (and the start of its answer) into view once, after Preact has rendered it.
+// Streamed text and the finished reply leave the reader's position alone.
+export function revealLatestQuestion(): void {
+  requestAnimationFrame(() => [...document.querySelectorAll<HTMLElement>('.messages .msg.user')].at(-1)?.scrollIntoView({ block: 'start' }));
+}
+
 export function ChatView() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState('');
   const [exporting, setExporting] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
-  const endRef = useRef<HTMLDivElement | null>(null);
   const [readPage, setReadPage] = useState(true);
   const [page, setPage] = useState<PageContext | null>(null);
   const [tour, setTour] = useState<TourState | null>(null);
@@ -44,7 +49,11 @@ export function ChatView() {
   }, []);
 
   useEffect(() => {
-    void chrome.storage.session.get(CHAT_KEY).then((r) => setMessages(((r[CHAT_KEY] as ChatMessage[] | undefined) ?? []).map((m) => (m.role === 'assistant' && m.status === 'streaming' ? { ...m, status: 'stopped' } : m))));
+    void chrome.storage.session.get(CHAT_KEY).then((r) => {
+      setMessages(((r[CHAT_KEY] as ChatMessage[] | undefined) ?? []).map((m) => (m.role === 'assistant' && m.status === 'streaming' ? { ...m, status: 'stopped' } : m)));
+      // reopening the panel shows the latest question and the start of its saved answer
+      revealLatestQuestion();
+    });
     // "Ask a follow-up" from an explanation bubble pre-fills the question box
     const takeDraft = (draft: unknown): void => {
       if (typeof draft !== 'string' || !draft) return;
@@ -106,7 +115,6 @@ export function ChatView() {
 
   useEffect(() => {
     if (!busy) void chrome.storage.session.set({ [CHAT_KEY]: trimChat(messages) });
-    endRef.current?.scrollIntoView({ block: 'end' });
   }, [messages, busy]);
 
   const updateLast = (f: (m: Assistant) => Assistant): void =>
@@ -126,6 +134,7 @@ export function ChatView() {
     const tourCtx = tour ? tourContext(tour, focusIndex ?? tour.currentIndex) : null;
     const about = focusIndex !== null && tourCtx ? `Step ${tourCtx.stepNumber}: ${tourCtx.step.path}` : undefined;
     setMessages((ms) => trimChat([...ms, { role: 'user', content: q, ...(about ? { about } : {}) }, { role: 'assistant', content: '', sources: [], status: 'streaming' }]));
+    revealLatestQuestion();
     const abort = new AbortController();
     abortRef.current = abort;
     const ctx = readPage ? await activePageContext() : null;
@@ -213,7 +222,6 @@ export function ChatView() {
             <AssistantMessage key={i} m={m} previous={messages[i - 1]} page={page} />
           ),
         )}
-        <div ref={endRef} />
       </div>
       <label class="page-bar" title="Kitty reads the GitHub page in your current tab (text only) when you ask a question.">
         <input type="checkbox" checked={readPage} onChange={(e) => toggleReadPage((e.target as HTMLInputElement).checked)} />
