@@ -18,7 +18,7 @@ vi.mock('preact/hooks', () => ({
 }));
 
 // useState order in PracticeView: sc, state, lines, input, solved, showHint, past, commands, offset
-const IDX = { sc: 0, lines: 2, input: 3, solved: 4 } as const;
+const IDX = { sc: 0, state: 1, lines: 2, input: 3, solved: 4, past: 6 } as const;
 
 function render(scenarioId?: string) {
   hookIndex = 0;
@@ -150,5 +150,42 @@ describe('practice command recall', () => {
     submit('git status');
     findVNode(render(), (n) => n.type === 'select')!.props.onChange({ target: { value: SCENARIOS[1]!.id } });
     expect(press('ArrowUp')).toBe('');
+  });
+});
+
+describe('practice undo history', () => {
+  beforeEach(() => { store.length = 0; });
+
+  const submit = (value: string) => {
+    const input = findVNode(render(), (n) => n.type === 'input')!.props;
+    input.onInput({ currentTarget: { value } });
+    findVNode(render(), (n) => n.type === 'form')!.props.onSubmit({ preventDefault: vi.fn() });
+  };
+  const undoButton = () => findVNode(render(), (n) => n.props['data-kitty'] === 'practice-undo')!.props;
+
+  it('keeps Undo disabled when git status runs on a fresh exercise', () => {
+    submit('git status');
+    expect(store[IDX.lines]).toEqual([expect.objectContaining({ cmd: 'git status' })]);
+    expect(store[IDX.past]).toEqual([]);
+    expect(undoButton().disabled).toBe(true);
+  });
+
+  it('skips git status and git log in undo history while keeping their terminal output', () => {
+    submit('edit');
+    submit('git add .');
+    submit('git status');
+    submit('git log');
+
+    expect((store[IDX.lines] as Array<{ cmd: string }>).map((l) => l.cmd)).toEqual([
+      'edit',
+      'git add .',
+      'git status',
+      'git log',
+    ]);
+    expect((store[IDX.past] as unknown[]).length).toBe(2);
+    expect(undoButton().disabled).toBe(false);
+
+    undoButton().onClick();
+    expect(store[IDX.state]).toMatchObject({ working: 1, staged: 0 });
   });
 });
