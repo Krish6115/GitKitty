@@ -74,5 +74,11 @@ export function useNarrator(tour: TourState) {
     if (view.status === 'idle') tabId.current = (await chrome.tabs.query({ active: true, lastFocusedWindow: true }))[0]?.id;
     narrator.play();
   };
-  return { view, voices, voice, prefs, savePrefs, play, pause: () => narrator.pause(), stop: () => narrator.stop(), goTo: open };
+  return {
+    view, voices, voice, prefs, savePrefs, play,
+    pause: () => narrator.pause(),
+    replay: () => narrator.replay(),
+    stop: () => narrator.stop(),
+    goTo: open,
+  };
 }

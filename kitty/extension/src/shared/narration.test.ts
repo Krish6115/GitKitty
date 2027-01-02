@@ -105,6 +105,37 @@ describe('Narrator', () => {
     expect(t.said.slice(-2)).toEqual(['About a.', 'About a.']);
   });
 
+  it('replays the first step twice without reopening it or advancing twice', () => {
+    const t = setup(startState(result(step('a'), step('b'))));
+    t.n.play();
+    t.end();
+    const original = t.pending();
+    t.n.replay();
+    const firstReplay = t.pending();
+    t.n.replay();
+    original.error();
+    firstReplay.end();
+    expect(t.view()).toMatchObject({ status: 'playing', line: 0 });
+    expect(t.said.slice(-2)).toEqual(['Step 1: a.', 'Step 1: a.']);
+    expect(t.opened).toEqual([0]);
+    t.end(3);
+    expect(t.opened).toEqual([0, 1]);
+    t.set(t.get());
+    expect(t.said.at(-1)).toBe('Step 2: b.');
+  });
+
+  it('replays the last step from a paused closing and still reads the closing', () => {
+    const t = setup(startState(result(step('a'))));
+    t.n.play();
+    t.end(3);
+    t.n.pause();
+    t.n.replay();
+    expect(t.said.at(-1)).toBe('Step 1: a.');
+    t.end(3);
+    expect(t.said.at(-1)).toContain('end of the tour');
+    expect(t.opened).toEqual([0]);
+  });
+
   it('follows the user to another step, also while paused', () => {
     const t = setup(startState(result(step('a'), step('b'), step('c'))));
     t.n.play();
