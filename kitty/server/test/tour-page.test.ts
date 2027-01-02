@@ -52,6 +52,29 @@ describe('GET /tour/:owner/:repo', () => {
     expect(new Set(await links([...paths, ...paths], 'bad-sha')).size).toBe(4);
   });
 
+  it('indexes each step using its existing fragment and escaped full file path', async () => {
+    const paths = ['src/index.ts', '日本語/a & "<b>"#%/index.ts', 'src/index.ts', 'long/'.repeat(20) + 'file.ts'];
+    const html = await (await appWithTour({}, paths).request('/tour/acme/web')).text();
+    const index = html.match(/<details class="tour-file-index">([\s\S]*?)<\/details>/)?.[1];
+    expect(index).toBeDefined();
+    expect(index).toContain('<summary>Files in this tour (4)</summary>');
+    expect(index).toContain('<nav aria-label="Tour file index">');
+    const indexIds = Array.from(index!.matchAll(/<a href="#([^"]+)">/g), ([, id]) => id);
+    const stepIds = Array.from(html.matchAll(/<li id="([^"]+)"/g), ([, id]) => id);
+    expect(indexIds).toEqual(stepIds);
+    expect(new Set(indexIds).size).toBe(paths.length);
+    expect(index).toContain('src/index.ts');
+    expect(index).toContain('日本語/a &amp; &quot;&lt;b&gt;&quot;#%/index.ts');
+    expect(index).toContain(paths[3]);
+    expect(index).not.toContain('<b>');
+    expect(html).not.toContain('<script');
+  });
+
+  it('omits the file index from a single-step tour', async () => {
+    const html = await (await appWithTour({}, ['src/index.ts']).request('/tour/acme/web')).text();
+    expect(html).not.toContain('<details class="tour-file-index">');
+  });
+
   it('links the exact snapshot while keeping the latest-repository button distinct', async () => {
     const res = await appWithTour({ partial: false, unreadableFiles: 0 }).request('/tour/acme/web');
     expect(res.status).toBe(200);
