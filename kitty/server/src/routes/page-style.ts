@@ -21,6 +21,11 @@ const CSS = `
   .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px; }
   .card h3 { margin:0 0 4px; font-size:1rem; }
   .card p { margin:0; color:var(--muted); font-size:.95rem; }
+  .tour-file-index { margin: 16px 0; border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
+  .tour-file-index summary { padding: 10px 12px; cursor: pointer; font-weight: 600; }
+  .tour-file-index ol { margin: 0 12px 12px; padding-left: 1.3rem; }
+  .tour-file-index a { display: block; padding: 6px 0; overflow-wrap: anywhere; }
+  .tour-file-index summary:focus-visible, .tour-file-index a:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
   ol.steps { padding-left: 1.3rem; }
   ol.steps li { margin-bottom: 10px; }
   ol.steps li[id] { scroll-margin-top: 16px; overflow-wrap: anywhere; }
