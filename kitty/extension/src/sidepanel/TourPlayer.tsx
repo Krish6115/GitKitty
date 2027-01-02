@@ -6,7 +6,7 @@ import { Icon } from '../shared/Icon';
 import { useNarrator } from './useNarrator';
 
 export function TourPlayer({ state }: { state: TourState }) {
-  const { view, voices, voice, prefs, savePrefs, play, pause, stop, goTo } = useNarrator(state);
+  const { view, voices, voice, prefs, savePrefs, play, pause, replay, stop, goTo } = useNarrator(state);
   const captions = useRef<HTMLDivElement>(null);
   useEffect(() => {
     // scroll only the captions box, never the whole panel
@@ -36,6 +36,7 @@ export function TourPlayer({ state }: { state: TourState }) {
         <button class="ghost small" disabled={n === 0} onClick={() => void goTo(n - 1)}>Back</button>
         {running ? <button class="small" onClick={pause}>Pause</button> : <button class="small" onClick={() => void play()}>Play</button>}
         <button class="ghost small" disabled={n >= state.steps.length - 1} onClick={() => void goTo(n + 1)}>Next</button>
+        <button class="ghost small" onClick={replay}>Replay step</button>
         <button class="ghost small" onClick={stop}>Stop</button>
         <span class="muted small">Step {n + 1} of {state.steps.length}</span>
       </div>

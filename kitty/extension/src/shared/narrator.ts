@@ -69,6 +69,13 @@ export class Narrator {
     this.set({ ...this.view, status: 'paused' });
   }
 
+  /** Restart the current file without navigating, even during the closing lines. */
+  replay(): void {
+    if (this.view.status === 'idle') return;
+    this.closing = false;
+    this.startStep();
+  }
+
   stop(): void {
     this.interrupt();
     this.closing = false;
