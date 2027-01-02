@@ -137,6 +137,26 @@ export const SCENARIOS: Scenario[] = [
     done: (s) => Boolean(s.branches.layout && s.commits[s.branches.layout]?.msg === 'Try new layout'),
   },
   {
+    id: 'stash-before-switch',
+    title: 'Switch branches without losing unfinished work',
+    skill: 'stash',
+    story: 'You are on "feature" with one staged and one unstaged change. An urgent fix on main needs your attention, but your feature is not ready to commit.',
+    goal: 'Switch to main with a clean working tree and both changes saved together in a stash. Leave the branch tips unchanged.',
+    hint: 'git stash saves the staged and unstaged edits. Then git switch main. Use git stash list to check that the work is saved.',
+    setup: () => {
+      const s = withFeature(['Start search page']);
+      s.staged = 1;
+      s.working = 1;
+      return s;
+    },
+    done: (s) => {
+      const saved = s.stash[0];
+      return headBranch(s) === 'main' && s.branches.main === 'c3' && s.branches.feature === 'c4'
+        && s.working === 0 && s.staged === 0
+        && s.stash.length === 1 && Boolean(saved && saved.working + saved.staged === 2);
+    },
+  },
+  {
     id: 'sandbox',
     title: 'Free play',
     skill: 'basics',

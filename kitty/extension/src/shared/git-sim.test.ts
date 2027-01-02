@@ -358,6 +358,7 @@ describe('practice scenarios can be solved', () => {
     'rejected-push': ['git pull --rebase', 'git push'],
     'cherry-pick': ['git switch main', 'git cherry-pick c5'],
     'detached-head': ['git switch -c layout'],
+    'stash-before-switch': ['git stash', 'git switch main'],
   };
   for (const sc of SCENARIOS.filter((x) => x.id !== 'sandbox')) {
     it(sc.id, () => {
@@ -372,5 +373,55 @@ describe('practice scenarios can be solved', () => {
   it('a wrong fix does not count: reset --hard on a pushed commit is not a revert', () => {
     const sc = scenarioById('revert-pushed')!;
     expect(sc.done(play(sc.setup(), 'git reset --hard HEAD~1', 'git push --force').state)).toBe(false);
+  });
+});
+
+
+describe('stash before switching practice', () => {
+  it('starts with staged and unstaged work and can be solved without changing history', () => {
+    const sc = scenarioById('stash-before-switch');
+    expect(sc).toBeDefined();
+    const start = sc!.setup();
+    expect(start).toMatchObject({ head: { branch: 'feature' }, staged: 1, working: 1, stash: [] });
+    expect(sc!.done(start)).toBe(false);
+
+    const saved = run(start, 'git stash');
+    expect(saved.error).toBeFalsy();
+    const switched = run(saved.state, 'git switch main');
+    expect(switched.error).toBeFalsy();
+    expect(switched.state).toMatchObject({
+      head: { branch: 'main' }, staged: 0, working: 0,
+      stash: [{ staged: 1, working: 1 }],
+      commits: start.commits, branches: start.branches, remote: start.remote,
+    });
+    expect(sc!.done(switched.state)).toBe(true);
+    expect(run(switched.state, 'git stash list').output).toBe('stash@{0}: 1 staged, 1 unstaged');
+    expect(sc!.setup()).toEqual(start);
+  });
+
+  it('does not count moving, discarding, committing, popping or deleting the work as success', () => {
+    const sc = scenarioById('stash-before-switch');
+    expect(sc).toBeDefined();
+    const solved = (...commands: string[]) => sc!.done(play(sc!.setup(), ...commands).state);
+    expect(solved('git switch main')).toBe(false);
+    expect(solved('git stash')).toBe(false);
+    expect(solved('git reset --hard HEAD', 'git switch main')).toBe(false);
+    expect(solved('git add .', 'git commit -m "WIP"', 'git switch main')).toBe(false);
+    expect(solved('git stash', 'git switch main', 'git stash pop')).toBe(false);
+    expect(solved('git stash', 'git switch main', 'git branch -D feature')).toBe(false);
+    expect(solved('git restore --staged .', 'git stash', 'git switch main')).toBe(true);
+    expect(solved('git add .', 'git stash', 'git switch main')).toBe(true);
+  });
+
+  it('keeps both simulated changes recoverable when returning to feature', () => {
+    const sc = scenarioById('stash-before-switch');
+    expect(sc).toBeDefined();
+    const start = sc!.setup();
+    const restored = play(start, 'git stash', 'git switch main', 'git switch feature', 'git stash pop');
+    expect(restored.error).toBeFalsy();
+    expect(restored.state).toMatchObject({
+      head: { branch: 'feature' }, working: 2, staged: 0, stash: [],
+      commits: start.commits, branches: start.branches,
+    });
   });
 });
